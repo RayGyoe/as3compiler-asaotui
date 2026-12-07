@@ -48,7 +48,10 @@ package asaot.ui
         // shrank to 300 and the centring collapsed (measured: layer 300x460, panel
         // at x=0). The panel below gets its width from `n.width` instead.
         n.style.size = null;
-        if (n.ariaName == null) n.ariaName = n.title != null ? n.title : "dialog";
+        // An EMPTY title is not a name: `opts.title = ""` leaves the dialog unnamed
+        // to every assistive client, so the fallback has to test for "" as well as
+        // null (the same reason applyOpts's default-name guards test both).
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = (n.title != null && n.title != "") ? n.title : "dialog";
 
         var base:String = n.key == null ? "dialog" : String(n.key);
 

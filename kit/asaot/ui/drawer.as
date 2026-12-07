@@ -50,7 +50,8 @@ package asaot.ui
         // the bottom sheet collapsed to a 100x100 box in the top-left corner).
         // The sheet's own dimension is applied to `dim` below.
         n.style.size = null;
-        if (n.ariaName == null) n.ariaName = n.title != null ? n.title : "drawer";
+        // An EMPTY title is not a name (see dialog.as for why the test is not just null).
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = (n.title != null && n.title != "") ? n.title : "drawer";
 
         var base:String = n.key == null ? "drawer" : String(n.key);
 

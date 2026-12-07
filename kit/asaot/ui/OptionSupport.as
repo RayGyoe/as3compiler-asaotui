@@ -35,7 +35,12 @@ package asaot.ui
             // must test BOTH (`n.ariaName == null || n.ariaName == ""`): the `== null`
             // half can never fire once this line has run, which is how seven factories
             // (select, combobox, datePicker, menu, popover, overlay, toastHost) shipped
-            // an accessibility name that was always the empty string.
+            // an accessibility name that was always the empty string. Twelve more
+            // (button, checkbox, chip, colorWheel, dialog, drawer, progress, radio,
+            // slider, text, toast, toggle) had the same dead guard and were fixed
+            // alongside A11y/UiAccImpl -- a control whose name is "" is unnamed to
+            // every assistive client. textField/textArea still assign "" ON PURPOSE:
+            // their content is the VALUE, so a label would double as a name.
             if (n.ariaName == null) n.ariaName = "";
             if (opts.visible != null) n.visible = Boolean(opts.visible);
             // `disabled` is an Element property, so EVERY factory gets it through

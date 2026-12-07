@@ -372,11 +372,11 @@ cd asaotui && node tools/scan.cjs kit/asaot/ui/list.as "public function"
 
 | 类别 | 缺什么 | 影响的界面 |
 |---|---|---|
-| 无障碍 | `role`/`ariaName` 仍只是字段（无消费者） | 屏幕阅读器 |
+| 无障碍 | **语义层已落地**（`A11y` + `UiAccImpl`/`UiTextAccImpl`/`UiEditableAccImpl`，每个 `UiNode` 挂 `AccessibilityProperties` 与实现），**Windows 读屏器经 MSAA 桥可达**；macOS 与移动端的平台桥仍缺 | macOS 屏幕阅读器、移动端 |
 
 **⇒ 现在能舒适写出的是「多页表单 / 设置页 / 列表详表 / 万级滚动列表（`list`/`tree`/`table` 都能只挂窗口）/
 带图与骨架的异步页 / 弹层与菜单驱动的交互 / 树形设置 / 日期选择 / 可输入下拉 / 数字与区间录入 / 多选列表」，
-写不出「图标字体 + 内建无障碍」类界面。**
+写不出「图标字体」类界面；「内建无障碍」在 Windows 上已可交付，在 macOS / 移动端仍只是字段。**
 （浮层六件落地后，`dialog`/`drawer`/`popover`/`menu`/`select`/`toast` 都已可用，手算断言探针：`probes/widgets/overlay`，**65 项**。）
 
 ---
@@ -1753,7 +1753,7 @@ node tools/gates.cjs          # 86 门（最新本机全量 temp/gates-g47.log�
 
 1. **布局动画**（§3.4）——需要先定义「布局动画为什么要重解布局」；浮层的**退场**动画也卡在这里。
 2. **浮层的 `z-index` / 堆叠策略**（§3.6）——现在「子序列 = 堆叠序」够用，但多弹层叠加时作者没有表达力。
-3. **无障碍**（§2.1 唯一登记项）——`role`/`ariaName` 有字段、没有消费者。
+3. **无障碍的平台桥**（§2.1 唯一登记项）——语义层与 Windows MSAA 桥已落地（编译器阶段四百七十三 / 四百七十四），**macOS `NSAccessibility` 与移动端仍缺**。
 
 > 已经从这里划掉的：`list`/`tree` 的虚拟化（本轮，只挂窗口）、`numberInput`/`rangeSlider`/`multiSelect`、
 > `tree`/`combobox`/`datePicker` 三件选择类控件。数字不手写：工厂数由

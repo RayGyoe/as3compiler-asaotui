@@ -5,7 +5,7 @@ package asaot.ui
     {
         var n:CheckboxNode = new CheckboxNode(OptionSupport.opt(opts, "label", ""));
         OptionSupport.applyOpts(n, opts);
-        if (n.ariaName == null) n.ariaName = n.label;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = n.label;
         if (opts != null)
         {
             if (opts.checked is Binding)

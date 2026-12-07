@@ -1,0 +1,11 @@
+{
+  "w": 240,
+  "h": 260,
+  "rects": {
+    "root": [0, 0, 240, 260]
+  },
+  "points": [
+    { "x": 5, "y": 5, "rgb": "#FFFFFF", "why": "root padding is the white surface" }
+  ],
+  "_why": "flash.accessibility wiring. The verdict carries the assertions: the twelve MSAA methods answer from the retained node's semantics, child ids are stable and never reused, geometry is relative to the answering component, and the two methods AIR's base class throws from (get_accRole #2143 / get_accState #2144) are overridden. Geometry is only the root -- this probe is about the accessibility contract, not layout."
+}

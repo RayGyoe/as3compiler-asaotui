@@ -6,7 +6,7 @@ package asaot.ui
     {
         var n:ProgressNode = new ProgressNode(label);
         OptionSupport.applyOpts(n, opts);
-        if (n.ariaName == null) n.ariaName = label;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = label;
         if (opts != null && opts.value != null) n.value = Number(opts.value);
         return n;
     }

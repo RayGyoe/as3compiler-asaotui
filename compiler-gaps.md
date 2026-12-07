@@ -63,15 +63,33 @@
 
 ---
 
-### G2 —— `flash.accessibility.*` **整包缺失**
+### G2 —— `flash.accessibility.*` 整包缺失 → **✅ 已补齐（2026-12-07）**
 
 | 项 | 内容 |
 |---|---|
-| 现象 | `grep -rn "flash.accessibility\|AccessibilityProperties\|AccessibilityImplementation" src/*.ts` → **零命中**；`grep -rin "accessibility" src/*.ts` 只命中一处无关注释（`src/emit.ts:26272`，讲可见性测试的 `ACCESSIBILITY` 标记） |
+| 现象（当时） | `grep -rn "flash.accessibility\|AccessibilityProperties\|AccessibilityImplementation" src/*.ts` → **零命中**；`grep -rin "accessibility" src/*.ts` 只命中一处无关注释（`src/emit.ts:26272`，讲可见性测试的 `ACCESSIBILITY` 标记） |
 | AIR 有的面 | `Accessibility` / `AccessibilityProperties` / `AccessibilityImplementation` / `ISearchableText` / `ISimpleTextSelection` |
 | 判定 | **遗留欠账**（AIR 有、我们无） |
 | 对 UI 库的影响 | **U6 才需要**；U1（布局）无影响。已在 [`ui-toolkit-feasibility.md`](ui-toolkit-feasibility.md) §7 记为 U6 |
 | 证据落盘 | [`ui-toolkit-feasibility.md`](ui-toolkit-feasibility.md) §4 对照表、[`reviews/doc-verify-2026-10-22.md`](reviews/doc-verify-2026-10-22.md):158 |
+
+**补齐记录**（编译器仓 `as3compiler`，均未 push）
+
+| 阶段 | 内容 |
+|---|---|
+| 四百七十三（v0.4.456） | 编译器侧 **API 面整包落地**：`Accessibility` / `AccessibilityProperties` / `AccessibilityImplementation`（`stub` + `errno` + 12 个可覆盖方法）/ `ISearchableText` / `ISimpleTextSelection`，以及 `DisplayObject.accessibilityProperties` 与 `InteractiveObject.accessibilityImplementation` 两个挂点（tag-11 props 行 + 写屏障 + GC 精确扫描）。口径全部以 `adl 51.4.1` 实测为准，`examples/accessibility.as` 63 条断言。 |
+| 四百七十四（v0.4.457） | **Windows MSAA `IAccessible` 平台桥**：`vendor/a11y_win.cc` + `vendor/a11y_ops.h`，由 `withNativeDesktopBackends` 在 Windows native 构建里自动链接（**不需要改任何 build manifest**）。`Accessibility.active` 读桥、`sendEvent` 走 `NotifyWinEvent`、`updateProperties` 发 `EVENT_OBJECT_NAMECHANGE`、`Capabilities.hasAccessibility` 在桥链接时为 `true`。进程内 `WM_GETOBJECT` + `ObjectFromLresult` 白盒探针 **30 pass / 0 fail**（探针还量出并修掉三个 MSAA 缺陷：COM 未初始化、childID 基数、`IEnumVARIANT` 缺失）。 |
+
+**UI 库侧（本仓）**：`A11y`（role→MSAA role 映射 + name/value/state/default action/visual rect）、
+`UiAccImpl` / `UiTextAccImpl` / `UiEditableAccImpl`（12 个 MSAA 方法 + 文本契约）、
+每个 `UiNode` 挂 `AccessibilityProperties` 与实现；child ID 单调分配且**不复用**；
+`probes/widgets/a11y` **8 checks, 0 failures**。
+
+**仍然缺（下一轮不要当作已完成）**
+
+- **macOS `NSAccessibility`**：darwin 构建不链接桥，`hasAccessibility === false`、`active` 恒 `false`。
+- **移动端平台桥**（iOS `UIAccessibility` / Android `AccessibilityNodeProvider`）：见 [`MOBILE.md`](MOBILE.md) A2，仍是空缺。
+- `ISearchableText` / `ISimpleTextSelection` 在 MSAA 上**没有对应 COM 成员**，经 ops 暴露；平台侧 MSAA 探针因此不覆盖它们（平台边界，不是缺口）。
 
 ### G3 —— Tab 序的**实现限制**：硬上限 64 / 扁平 / 每次按键全扫 / 无分组
 

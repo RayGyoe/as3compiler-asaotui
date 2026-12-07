@@ -11,7 +11,7 @@ package asaot.ui
             if (opts.spread != null) n.spread = Number(opts.spread);
             if (opts.onChange != null) n.onChange = (opts.onChange as Function);
         }
-        if (n.ariaName == null) n.ariaName = label;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = label;
         return n;
     }
 }

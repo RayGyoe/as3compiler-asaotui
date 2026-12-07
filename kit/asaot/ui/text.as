@@ -6,7 +6,7 @@ package asaot.ui
     {
         var n:TextNode = new TextNode(content);
         OptionSupport.applyOpts(n, opts);
-        if (n.ariaName == null) n.ariaName = content;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = content;
         return n;
     }
 }

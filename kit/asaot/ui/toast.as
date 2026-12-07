@@ -41,7 +41,7 @@ package asaot.ui
         var w:StyleRefinement = new StyleRefinement();
         w.size = Size.of(Length.px(width), null);
         n.style = (n.style == null ? new StyleRefinement() : n.style).withPatch(boxStyle.withPatch(w));
-        if (n.ariaName == null) n.ariaName = n.message;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = n.message;
 
         n.addChild(text(n.message, { key: (n.key == null ? "toast" : String(n.key)) + ":t",
                                    style: OverlayChrome.TOAST_TEXT, ariaName: "" }));

@@ -742,6 +742,17 @@ const PROBES = ['widgets/chip', 'widgets/form', 'widgets/display', 'widgets/nav'
     // (the impure arm of `n != null && (n.inert() || ...)` ran on a null n); fixed
     // upstream by gating the hoist on `guaranteed`. This pins the restored contract.
     'widgets/blur-null',
+    // flash.accessibility (as3compiler stage 473 / v0.4.456) is wired into the
+    // retained tree: every node's backing carries a UiAccImpl answering MSAA's
+    // twelve methods from its own semantics, and the AccessibilityProperties
+    // fallback is kept in step with it. No platform bridge calls these yet
+    // (`Accessibility.active` is false with no client attached, exactly as adl
+    // behaves), so the probe IS the caller -- a method nobody invokes cannot be
+    // wrong in a way anyone notices. Two of the twelve are not optional: AIR's
+    // base class throws #2143 from get_accRole and #2144 from get_accState.
+    // Also the gate for the twelve factories whose default-name guard tested only
+    // `== null` and could therefore never fire (applyOpts stores "" for absent).
+    'widgets/a11y',
                  'widgets/actions',
                  // `clip` is the pin for compiler-gaps G29, which the library closed by
                  // finally CONSUMING a style field nothing read: three 120x28 boxes with

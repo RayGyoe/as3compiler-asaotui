@@ -10,7 +10,7 @@ package asaot.ui
     {
         var n:RadioNode = new RadioNode(label);
         OptionSupport.applyOpts(n, opts);
-        if (n.ariaName == null) n.ariaName = label;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = label;
         if (opts != null)
         {
             if (opts.selected is Binding)

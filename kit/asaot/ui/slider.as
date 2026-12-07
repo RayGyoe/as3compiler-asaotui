@@ -9,7 +9,7 @@ package asaot.ui
     {
         var n:SliderNode = new SliderNode(label);
         OptionSupport.applyOpts(n, opts);
-        if (n.ariaName == null) n.ariaName = label;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = label;
         if (opts != null)
         {
             if (opts.value is Binding)

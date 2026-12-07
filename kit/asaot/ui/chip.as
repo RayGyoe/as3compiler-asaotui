@@ -7,7 +7,7 @@ package asaot.ui
         var n:ChipNode = new ChipNode(label);
         OptionSupport.applyOpts(n, opts);
         if (opts != null && opts.tone != null) n.tone = String(opts.tone);
-        if (n.ariaName == null) n.ariaName = label;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = label;
         return n;
     }
 }

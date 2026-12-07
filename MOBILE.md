@@ -54,7 +54,7 @@ NSH 只补「声明式属性 + 一层共享的行为组件」。
 | 软键盘弹出与顶起 | 平台自动 | 键盘矩形 → inset → 滚入视口 | **只投递不消费**：`Env.keyboardRect` 有值有订阅，**没有消费者**（S7 未做）；`SDL_StartTextInput` 已调用 |
 | 安全区 | 平台视图自动 | 平台查询 → 环境值 → 根 padding | **✅ 消费侧已落地**：`Env.safeArea` → 根容器 `safeArea: true` 的 padding（E2）；**平台查询仍缺**（B9，桌面全 0） |
 | 手势（pan/pinch/rotate） | 平台识别器 | 识别器 + 仲裁 + 轴锁 | `pinch` 0、`rubber` 0 |
-| 无障碍树 | 平台自动（真视图层级） | 自绘语义树 → 平台 a11y 节点 | 只有 `role/ariaName/ariaValue` 三个**形状**字段 |
+| 无障碍树 | 平台自动（真视图层级） | 自绘语义树 → 平台 a11y 节点 | **✅ 语义树已落地**（`A11y` + `UiAccImpl` 族：12 个 MSAA 方法 + 文本契约）；**移动端平台桥仍无** |
 | 文本选择/光标/复制菜单 | 系统文本控件 | —— | **已有**：真 `TextField type="input"`，caret/selection/masking 走运行时 |
 | 列表复用/吸顶/可见性 | 平台列表 | 复用 + 吸顶 + 可见性 + 变高 | 复用**有**，其余四件 0 |
 | 页面栈/侧滑返回/返回键 | UINavigationController / 返回键 | 栈 + 过渡 + 键映射 | **无路由概念**；`Keyboard.BACK` 库内 0 引用 |
@@ -114,7 +114,7 @@ NSH 的 common props 里，按压相关是：`onPress` / `onLongPress` / `onPres
 | `rubber` / `pinch` | 0 / 0 | 无回弹、无捏合 |
 | `reduceMotion` / `appState` / `screenReader` | **9** / **10** / 0 | **部分订正（2026-10-31）**：`Env` 里**有字段有订阅**（`reduceMotion`/`appState`），但**没有消费者**（E8/E7 未做）；`screenReader` 仍为 0 |
 | `inertia` | 2（**都在注释里**：`ScrollViewWidget.as:32` 的自述 + `UiApp.as:543`） | 不是实现 |
-| `accessibility` | 2（`Element.as` 的注释） | 只有形状字段，无语义树 |
+| `accessibility` | 2（`Element.as` 的注释） | 语义树已落地（`A11y` / `UiAccImpl` / `UiTextAccImpl` / `UiEditableAccImpl`）；移动端平台桥仍无 |
 
 ### 2.3 三块**已有但没用起来**的底座（本文最有用的发现）
 
@@ -289,13 +289,17 @@ caret / 选区 / 密码掩码 / 组字都走运行时。所以旧评估里的 E3
 
 | ID | 事项 | 现状 | 判定 |
 |---|---|---|---|
-| A1 | 语义树：`role` / `name` / `value` / `state`(disabled/selected/checked/busy/expanded) | `Element.as:10–12` 只有 `role`/`ariaName`/`ariaValue` **形状字段**，无消费者、无树 | AIR 有 `flash.accessibility` ⇒ **遗留欠账**（G2） |
-| A2 | 平台桥（iOS `UIAccessibility` / Android `AccessibilityNodeProvider`） | 无 | 自绘路线特有 ⇒ 增强 |
+| A1 | 语义树：`role` / `name` / `value` / `state`(disabled/selected/checked/busy/expanded) | **✅ 已落地（2026-12-07）**：`kit/asaot/ui/A11y.as`（role→MSAA role 映射、name/value/state/default action/visual rect，未映射 role 记入 `unknownRoles()`）+ `UiAccImpl` / `UiTextAccImpl` / `UiEditableAccImpl`；每个 `UiNode` 挂 `AccessibilityProperties` 与实现，child ID 单调分配且**不复用**；带 `TextField` 的控件暴露 `ISearchableText`，只有 `tf.type == "input"` 才暴露 `ISimpleTextSelection`，password 不回 `searchText`。`probes/widgets/a11y` **8 checks, 0 failures** | 已由 G2 补齐 |
+| A2 | 平台桥（iOS `UIAccessibility` / Android `AccessibilityNodeProvider`） | **移动端仍无**。桌面 Windows 已有 MSAA `IAccessible` 桥（编译器阶段四百七十四，`vendor/a11y_win.cc`，进程内 `WM_GETOBJECT` + `ObjectFromLresult` 白盒探针 **30 pass / 0 fail**）；**macOS `NSAccessibility` 仍缺** | 自绘路线特有 ⇒ 移动端是增强；macOS 侧是欠账 |
 | A3 | 焦点序 / 朗读序 / Tab 序共用一份排序 | Tab 序有 64 上限、扁平（G3） | 欠账 |
 | A4 | 自定义动作（"删除"、"标为已读"） | 无 | 增强 |
 
 > **建议**：A 组单独立项，不要塞进手机端首版。它的工作量约等于「新增 6 个组件」，且**不达标的后果
 > 是残障用户完全不可用**，不是"体验差一点"。
+>
+> **进度（2026-12-07）**：A1 语义树（含文本契约）已落地，桌面 Windows 的平台桥也已落地；
+> 手机端首版仍缺的是 **A2 移动端平台桥** 与 A3 / A4。上面「约等于新增 6 个组件」是按
+> A1+A2+A3+A4 一起估的，现在只剩后三项。
 
 ### 4.7 B —— 编译器 / 后端（**不在 asaotui 做，只登记**）
 

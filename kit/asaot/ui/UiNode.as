@@ -32,6 +32,8 @@ import asaot.ui.style.Corners;
     import asaot.ui.LayoutConstants;
     import asaot.ui.anim.Anim;
 
+    import flash.accessibility.AccessibilityProperties;
+
     import flash.display.DisplayObject;
     import flash.display.DisplayObjectContainer;
     import flash.display.Shape;
@@ -161,6 +163,27 @@ import asaot.ui.style.Corners;
         public var tabIndex:int;
         public var role:String;
         public var ariaName:String;
+        // `Element.ariaValue` had NO consumer until the accessibility pass: the
+        // description carried it, nothing mirrored it, so a control's runtime value
+        // (a slider's position, a text field's content) could never reach an
+        // assistive technology. Mirrored here rather than read off `desc` because the
+        // description is rebuilt every frame while this node -- and the
+        // AccessibilityImplementation hanging off its backing -- outlives it.
+        public var ariaValue:*;
+        // The MSAA child id this node was assigned by its PARENT's
+        // AccessibilityImplementation (0 == not assigned yet). AIR requires child ids
+        // to be unique per implementation and NEVER reused once a child is gone, so
+        // the id is allocated once at structure time and kept for the node's life --
+        // a monotonic counter on the parent impl, not an index.
+        public var accId:uint;
+        // The two AIR hooks, built ONCE in createBacking and hung on `backing`:
+        // `accImpl` is the AccessibilityImplementation subclass that answers MSAA's
+        // twelve methods from this node's semantics, `accProps` the
+        // AccessibilityProperties fallback (name/description/shortcut + the three
+        // flags). Per node, never per frame: an accessibility object that were
+        // rebuilt each describe would allocate on every frame for every node.
+        public var accImpl:UiAccImpl;
+        public var accProps:AccessibilityProperties;
         public var directionOverride:String;
         public var visible:Boolean;
         // 1 while a widget is HOLDING this node on screen for an exit animation.
@@ -310,6 +333,10 @@ import asaot.ui.style.Corners;
             this.onChange = null;
             this.role = null;
             this.ariaName = null;
+            this.ariaValue = null;
+            this.accId = 0;
+            this.accImpl = null;
+            this.accProps = null;
             this.directionOverride = null;
             this.visible = true;
             this.visibleHold = 0;
@@ -391,6 +418,32 @@ import asaot.ui.style.Corners;
             // applyPayload the moment a description carries a handler.
             this.listen(this.backing, MouseEvent.DOUBLE_CLICK,
                 function (e:MouseEvent):void { self.handleDoubleClick(); });
+            // ACCESSIBILITY (flash.accessibility, AIR's two hooks). Both objects are
+            // created HERE and never again: structure time is the only place a node
+            // allocates, so the steady state costs nothing per frame. They are hung
+            // on `backing` because that is where AIR declares the hooks
+            // (DisplayObject.accessibilityProperties, InteractiveObject
+            // .accessibilityImplementation) and because a platform bridge reads them
+            // off the display list, not off this retained node.
+            this.accProps = new AccessibilityProperties();
+            // The implementation class is chosen by the TEXT CONTRACT the node can
+            // honour, not by a kind list: build() has already run above, so `tf` is
+            // final here and `tf.type` is the runtime's own editable/read-only
+            // distinction.
+            //   no TextField      -> the twelve MSAA methods only
+            //   a read-only field -> + ISearchableText (the label IS searchable text)
+            //   an editable field -> + ISimpleTextSelection (a real caret/selection)
+            // AIR's reference says the subclass need not formally declare the
+            // interface -- "you can simply declare getters" -- so a host discovers
+            // text support by PROBING for the getters. A node with no text must
+            // therefore carry none of them, which one statically typed class cannot
+            // express; hence three classes rather than a flag.
+            if (this.tf == null) this.accImpl = new UiAccImpl(this);
+            else if (this.tf.type == "input") this.accImpl = new UiEditableAccImpl(this);
+            else this.accImpl = new UiTextAccImpl(this);
+            this.backing.accessibilityProperties = this.accProps;
+            this.backing.accessibilityImplementation = this.accImpl;
+
             // Hover needs to FIND this node from a hit target (which may be this
             // node's own TextField or a descendant's backing), so the app keeps
             // backing -> node. Registered last: a backing that never made it this
@@ -548,6 +601,18 @@ import asaot.ui.style.Corners;
             this.desc = desc;
             this.role = Element(desc).role;
             this.ariaName = Element(desc).ariaName;
+            this.ariaValue = Element(desc).ariaValue;
+            // The AccessibilityProperties fallback must carry the SAME name the
+            // implementation answers with, and that is not always `ariaName`: a
+            // factory may leave it empty on purpose (textField/textArea do -- a text
+            // entry's name is the author's label, its content is the VALUE), so the
+            // implementation falls back to the node's label / text content. Syncing
+            // the raw field here would make the two hooks disagree for exactly those
+            // nodes, so both read A11y.nameOf. Written only on a CHANGE: AIR's field
+            // is a plain String slot, and re-assigning an equal string every frame
+            // would churn the property for nothing.
+            var accName:String = A11y.nameOf(this);
+            if (this.accProps != null && this.accProps.name != accName) this.accProps.name = accName;
             // A VISIBILITY FLIP MUST REACH THE DISPLAY OBJECT. `visible` is written
             // onto backing.visible by arrangeSelf, which only runs inside an arrange
             // sweep -- so a payload that changed nothing else (a dropdown reopening

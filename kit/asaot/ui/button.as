@@ -5,7 +5,7 @@ package asaot.ui
     {
         var n:ButtonNode = new ButtonNode(OptionSupport.opt(opts, "label", ""));
         OptionSupport.applyOpts(n, opts);
-        if (n.ariaName == null) n.ariaName = n.label;
+        if (n.ariaName == null || n.ariaName == "") n.ariaName = n.label;
         if (opts != null && opts.onClick != null) n.onClick = (opts.onClick as Function);
         if (opts != null && opts.action != null) n.action = String(opts.action);
         if (opts != null && opts.tabEnabled != null) n.tabEnabled = Boolean(opts.tabEnabled);
