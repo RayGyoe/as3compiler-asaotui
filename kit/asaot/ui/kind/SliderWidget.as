@@ -157,7 +157,7 @@ package asaot.ui.kind
         {
             if (n.inert()) return;              // a disabled slider ignores the pointer
             this.endDrag(n);                    // a previous drag that never saw its release
-            this.commit(n, this.valueAt(n, e.stageX - n.absX));
+            this.commit(n, this.valueAt(n, n.localPointOf(e).x));
             var st:Stage = n.app != null ? n.app.stage : null;
             if (st == null) return;
             n.extra[DRAG] = 1;
@@ -173,7 +173,7 @@ package asaot.ui.kind
         private function onDragMove(n:UiNode, e:MouseEvent):void
         {
             if (int(n.extra[DRAG]) == 0) return;
-            this.commit(n, this.valueAt(n, e.stageX - n.absX));
+            this.commit(n, this.valueAt(n, n.localPointOf(e).x));
         }
 
         private function endDrag(n:UiNode):void
@@ -205,9 +205,11 @@ package asaot.ui.kind
         }
 
         // The pointer's x, as a fraction of the track. The track spans the FULL node
-        // width and the knob centre sits at `w * v`, so `(pointer - absX) / w` is 1:1
-        // by construction -- no clamp distance or thumb length to divide by (which is
-        // what makes a thumb-drag feel different from a pointer-drag).
+        // width and the knob centre sits at `w * v`, so `localX / w` is 1:1 by
+        // construction -- no clamp distance or thumb length to divide by (which is
+        // what makes a thumb-drag feel different from a pointer-drag). The x arrives
+        // through `localPointOf`, which is node-local for a real press AND for the
+        // pointer router's synthetic one (`e.stageX` is 0 there, see UiNode).
         private function valueAt(n:UiNode, localX:Number):Number
         {
             var w:Number = n.absW > 1 ? n.absW : 160;

@@ -85,6 +85,7 @@ package asaot.ui.kind
     import flash.display.Shape;
     import flash.display.Stage;
     import flash.events.MouseEvent;
+    import flash.geom.Point;
     import flash.geom.Rectangle;
     import flash.utils.getTimer;
 
@@ -727,7 +728,8 @@ package asaot.ui.kind
         private function onMove(n:UiNode, e:MouseEvent):void
         {
             if (int(n.extra[DRAG]) != 0) return;   // the stage listener owns a drag
-            this.setHover(n, barIndexAt(n, e.stageX - n.absX, e.stageY - n.absY));
+            var hp:Point = n.localPointOf(e);
+            this.setHover(n, barIndexAt(n, hp.x, hp.y));
         }
 
         private function onDown(n:UiNode, e:MouseEvent):void
@@ -739,8 +741,9 @@ package asaot.ui.kind
             this.endDrag(n);
             var bars:Array = n.extra[BARS] as Array;
             if (bars == null) return;
-            var lx:Number = e.stageX - n.absX;
-            var ly:Number = e.stageY - n.absY;
+            var dp:Point = n.localPointOf(e);
+            var lx:Number = dp.x;
+            var ly:Number = dp.y;
             var idx:int = this.barIndexAt(n, lx, ly);
             if (idx == 1 || idx == 2)
             {
@@ -772,7 +775,8 @@ package asaot.ui.kind
             // A thumb drag is a discrete move, like a wheel notch: no stretch survives it.
             this.settleNow(n);
             n.extra[DRAG] = axis;
-            n.extra[DRAG_PTR] = (axis == 1) ? e.stageY : e.stageX;
+            var bp:Point = n.localPointOf(e);
+            n.extra[DRAG_PTR] = (axis == 1) ? bp.y : bp.x;
             n.extra[DRAG_OFF] = (axis == 1) ? Number(n.extra[LIVE_Y]) : Number(n.extra[LIVE_X]);
             var st:Stage = n.app.stage;
             if (st != null)
@@ -799,7 +803,8 @@ package asaot.ui.kind
             if (axis == 0) return;
             var bars:Array = n.extra[BARS] as Array;
             if (bars == null) return;
-            var ptr:Number = (axis == 1) ? e.stageY : e.stageX;
+            var mp:Point = n.localPointOf(e);
+            var ptr:Number = (axis == 1) ? mp.y : mp.x;
             var startPtr:Number = Number(n.extra[DRAG_PTR]);
             var d:Number = ptr - startPtr;
             if (d > 2 || d < -2) n.extra[DRAGGED] = 1;

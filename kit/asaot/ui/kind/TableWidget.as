@@ -304,26 +304,9 @@ package asaot.ui.kind
         }
 
         // ---- coordinates ---------------------------------------------------
-        // The event's point in THIS container's own space. Neither pair alone is
-        // enough, and both failures are real:
-        //   * `localX`/`localY` are relative to the event TARGET (AS3 semantics), and a
-        //     real click's target is often a cell's text node, not the container;
-        //   * `stageX`/`stageY` are 0.0 for an event built by hand --
-        //     `new MouseEvent(CLICK, true, false, lx, ly)` leaves them at zero in AIR
-        //     and in this runtime (emit.ts:12842) -- which is exactly how probes and
-        //     app tests dispatch a click.
-        // So: take the target-relative pair (always populated), lift it into global
-        // space and drop it here. For a hand-built event dispatched on this very
-        // backing that is the identity; for a real click it undoes the target's offset.
-        // ONE rule covers both, which is why this is not `e.stageX - n.absX`.
-        private function localOf(n:UiNode, e:MouseEvent):Point
-        {
-            var p:Point = new Point(e.localX, e.localY);
-            var d:DisplayObject = e.target as DisplayObject;
-            if (d == null) return p;
-            if (d == n.backing) return p;        // already container-local
-            return n.backing.globalToLocal(d.localToGlobal(p));
-        }
+        // `UiNode.localPointOf` is the ONE rule for a pointer event's point in this
+        // container's own space (it was a private helper here first; slider, range
+        // slider, colour wheel, scrollbar and list now share it).
 
         // WidgetTeardown: a table destroyed mid-resize must not leave its stage
         // listeners pointing at a nulled scratch bag.
@@ -337,7 +320,7 @@ package asaot.ui.kind
         {
             n.extra[HIT_KEY] = 0;
             var hdr:Boolean = Number(n.extra[HDR_KEY]) != 0;
-            var lp:Point = this.localOf(n, e);
+            var lp:Point = n.localPointOf(e);
             var localX:Number = lp.x;
             var localY:Number = lp.y;
             var head:UiNode = hdr ? n.children[0] : null;
@@ -482,7 +465,7 @@ package asaot.ui.kind
             var head:UiNode = n.children[0];
             if (head == null || head.children.length < 2) return;
 
-            var lp:Point = this.localOf(n, e);
+            var lp:Point = n.localPointOf(e);
             var localX:Number = lp.x;
             var localY:Number = lp.y;
             if (localY >= head.absY - n.absY + head.absH) return;   // below the header
@@ -523,7 +506,7 @@ package asaot.ui.kind
             var rightEdge:Number = n.absW - 1;
             // Clamp inside the table AND above the minimum width: a preview line that
             // can leave the control would show a width the commit will not honour.
-            var x:Number = this.localOf(n, e).x;
+            var x:Number = n.localPointOf(e).x;
             if (x < left + MIN_COL_W) x = left + MIN_COL_W;
             if (x > rightEdge) x = rightEdge;
             if (x == Number(n.extra[PREV_KEY])) return;

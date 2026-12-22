@@ -32,6 +32,11 @@ package iostouch {
   //     safe-area insets + scale measured from Screen);
   //   * the phone skeleton (appBar + navStack + tabBar) and a finger-draggable
   //     scrollView with momentum and rubber overscroll.
+  //   * a WIDGET SHOWCASE sized for a phone: a Controls page (checkbox, radio group,
+  //     slider, progress, spinner, badges, avatars, chips, tabs, accordion, text
+  //     field, number input) and a Contacts page (a list with avatars and badges).
+  //     The tour drives three Controls widgets (checkbox, radio, slider) and one
+  //     Contacts row; the rest are SHOWN, not driven -- see README.
   //
   // IT RUNS A SELF-TEST TOUR, THEN STAYS INTERACTIVE. An iOS app does not exit when
   // the program is done, so the frame loop lives as long as the window does; the
@@ -54,8 +59,12 @@ package iostouch {
     private var failures:String = "";
 
     // The model. Counters, not state: every assertion is about how many times the
-    // library called back, which is what a touch that "half works" gets wrong.
-    private var st:Object = { clicks: 0, toggles: 0, tab: 0, phase: "boot", verdict: "" };
+    // library called back, which is what a touch that "half works" gets wrong. The
+    // showcase pages add the values their widgets are controlled by, so a re-render
+    // after a callback shows the widget's new state instead of snapping it back.
+    private var st:Object = { clicks: 0, toggles: 0, tab: 0, phase: "boot", verdict: "",
+      cbA: false, cbB: true, plan: "m", vol: 0.4, prog: 0.45, seg: 0, acc: 0, qty: 1,
+      row: 0 };
 
     // stage-per-window, measured by the probe touch. 1 until measured; the tour
     // asserts it was measured rather than assuming it.
@@ -65,6 +74,7 @@ package iostouch {
     private var probeSeen:Boolean = false;
 
     private var rows:Array = [];
+    private var people:Array = [];
 
     // The drag series' geometry, carried across the per-frame phases above.
     private var dragX:Number = 0;
@@ -89,6 +99,17 @@ package iostouch {
 
       var i:int = 0;
       while (i < 30) { rows.push("Row " + (i + 1)); i = i + 1; }
+
+      people = [
+        { name: "Ada Lovelace", role: "Analytical Engine", tag: "12" },
+        { name: "Grace Hopper", role: "Compilers", tag: "7" },
+        { name: "Alan Turing", role: "Machines", tag: "3" },
+        { name: "Katherine Johnson", role: "Orbits", tag: "9" },
+        { name: "Margaret Hamilton", role: "Flight software", tag: "5" },
+        { name: "Barbara Liskov", role: "Substitution", tag: "2" },
+        { name: "Donald Knuth", role: "The Art", tag: "8" },
+        { name: "Radia Perlman", role: "Spanning tree", tag: "4" }
+      ];
 
       view = new TouchView(this);
       app = new UiApp(view);
@@ -307,7 +328,97 @@ package iostouch {
       }
       setTimeout(function ():void {
         expect(st.tab != before, "the tap did not switch tabs (still " + st.tab + ")");
-        finish();
+        setTimeout(phaseList, 400);
+      }, 350);
+    }
+
+    // ---- phase 6: a tap on a list row selects it -----------------------------
+    //
+    // ListWidget maps a click's y to a row by walking its children, so the tap can
+    // land anywhere inside the row -- the assertion is that the SELECTION moved.
+    private function phaseList():void {
+      mark("list");
+      var p:UiNode = app.findByKey("tab3");
+      expect(p != null, "the contacts tab cell is missing");
+      if (p != null) {
+        var c:Array = centerOf(p);
+        touchAt(5, c[0], c[1], "touchBegin");
+        touchAt(5, c[0], c[1], "touchEnd");
+      }
+      setTimeout(function ():void {
+        expect(st.tab == 3, "the tap did not switch to the contacts tab (still " + st.tab + ")");
+        var before:int = int(st.row);
+        var row:UiNode = app.findByKey("p2");
+        expect(row != null, "the third contact row is missing");
+        if (row != null) {
+          var rc:Array = centerOf(row);
+          touchAt(6, rc[0], rc[1], "touchBegin");
+          touchAt(6, rc[0], rc[1], "touchEnd");
+        }
+        setTimeout(function ():void {
+          trace("iostouch: list row " + before + " -> " + st.row);
+          expect(int(st.row) != before,
+              "the tap did not select a contact row (still " + st.row + ")");
+          setTimeout(phaseControls, 400);
+        }, 350);
+      }, 400);
+    }
+
+    // ---- phase 7: checkbox / radio / slider on the controls page -------------
+    //
+    // These three live in the page's TOP card, outside the scroller, so a tap is a
+    // plain press: inside a scroller the router delays the press to tell a tap from
+    // a scroll, which is the drag phase's business, not this one's.
+    private function phaseControls():void {
+      mark("controls");
+      var p:UiNode = app.findByKey("tab2");
+      expect(p != null, "the controls tab cell is missing");
+      if (p != null) {
+        var c:Array = centerOf(p);
+        touchAt(7, c[0], c[1], "touchBegin");
+        touchAt(7, c[0], c[1], "touchEnd");
+      }
+      setTimeout(phaseControlsCheck, 400);
+    }
+
+    private function phaseControlsCheck():void {
+      expect(st.tab == 2, "the tap did not switch to the controls tab (still " + st.tab + ")");
+      var cb:UiNode = app.findByKey("cbA");
+      expect(cb != null, "the checkbox is missing");
+      var beforeCb:Boolean = Boolean(st.cbA);
+      if (cb != null) {
+        var c1:Array = boxCenter(cb);
+        touchAt(8, c1[0], c1[1], "touchBegin");
+        touchAt(8, c1[0], c1[1], "touchEnd");
+      }
+      setTimeout(function ():void {
+        expect(Boolean(st.cbA) != beforeCb,
+            "the tap did not toggle the checkbox (still " + st.cbA + ")");
+        var r:UiNode = app.findByKey("rB");
+        expect(r != null, "the yearly radio is missing");
+        if (r != null) {
+          var c2:Array = boxCenter(r);
+          touchAt(9, c2[0], c2[1], "touchBegin");
+          touchAt(9, c2[0], c2[1], "touchEnd");
+        }
+        setTimeout(function ():void {
+          expect(st.plan == "y",
+              "the tap did not select the yearly radio (plan=" + st.plan + ")");
+          var sl:UiNode = app.findByKey("slVol");
+          expect(sl != null, "the slider is missing");
+          var beforeVol:Number = Number(st.vol);
+          if (sl != null) {
+            var c3:Array = sliderPoint(sl, 0.75);
+            touchAt(10, c3[0], c3[1], "touchBegin");
+            touchAt(10, c3[0], c3[1], "touchEnd");
+          }
+          setTimeout(function ():void {
+            trace("iostouch: slider vol " + beforeVol + " -> " + st.vol);
+            expect(Number(st.vol) != beforeVol,
+                "the tap did not move the slider (vol=" + st.vol + ")");
+            finish();
+          }, 350);
+        }, 350);
       }, 350);
     }
 
@@ -336,6 +447,22 @@ package iostouch {
       return [n.absX + n.absW / 2, n.absY + n.absH / 2];
     }
 
+    // CheckboxWidget paints a 16x16 box at the node's LEFT edge, vertically centred
+    // (`g.drawRoundRect(0, cy, 16, 16, 3, 3)`), and RadioWidget a 16pt indicator
+    // centred on x=8 (`g.drawCircle(8, cy, 7)`). A hit test asks what was DRAWN, so
+    // the tap goes to the box -- the node's centre is the label's empty band, the
+    // same trap the switch has.
+    private function boxCenter(n:UiNode):Array {
+      return [n.absX + 8, n.absY + n.absH / 2];
+    }
+
+    // SliderWidget's track spans the node's whole width with its top at `absH - 12`
+    // and a height of 8, and `onPress` maps `e.stageX - n.absX` onto 0..1 -- so a tap
+    // at a fraction of the width sets that fraction.
+    private function sliderPoint(n:UiNode, f:Number):Array {
+      return [n.absX + n.absW * f, n.absY + n.absH - 8];
+    }
+
     // SwitchWidget's pill: `g.drawRoundRect(0, ty, 36, 20, 20, 20)` on the node's
     // first shape, i.e. the LEFT end of the box -- `measure` sizes the node as
     // `42 + labelWidth` (36pt track + a 6pt gap), and `arrange` puts the label at
@@ -359,6 +486,14 @@ package iostouch {
 
     public function get state():Object { return st; }
     public function get rowsData():Array { return rows; }
+    public function get peopleData():Array { return people; }
+
+    // A controlled widget's value, written back by its own onChange so the next
+    // render shows what the finger did instead of snapping it back.
+    public function setField(name:String, value:Object):void {
+      st[name] = value;
+      view.invalidate(Dirty.VALUE);
+    }
     public function bump(kind:String):void {
       if (kind == "click") st.clicks = st.clicks + 1;
       else if (kind == "toggle") st.toggles = st.toggles + 1;

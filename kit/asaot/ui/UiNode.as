@@ -41,6 +41,7 @@ import asaot.ui.style.Corners;
     import flash.events.EventDispatcher;
     import flash.events.MouseEvent;
     import flash.filters.DropShadowFilter;
+    import flash.geom.Point;
     import flash.geom.Rectangle;
     import flash.text.TextField;
 
@@ -1422,6 +1423,32 @@ import asaot.ui.style.Corners;
                 p = p.parent;
             }
             return y;
+        }
+
+        // ---- a pointer event's point, in THIS node's own space ---------------
+        //
+        // Neither coordinate pair of a MouseEvent is enough on its own, and both
+        // failures are real:
+        //   * `localX`/`localY` are relative to the event TARGET (AS3 semantics), and
+        //     a click's target is often a CHILD -- a list row's avatar, a table cell's
+        //     text -- not this node, so a widget that maps the point onto its own
+        //     geometry reads the wrong row;
+        //   * `stageX`/`stageY` are 0.0 for an event built by hand:
+        //     `new MouseEvent(CLICK, true, false, lx, ly)` leaves them at zero in AIR
+        //     and in this runtime, which is exactly how `UiApp.dispatchPointerMouse`
+        //     delivers EVERY touch and how probes dispatch a click.
+        // So: take the target-relative pair (always populated), lift it into global
+        // space and drop it here. For an event dispatched on this very backing that is
+        // the identity; for one that bubbled up from a child it undoes the offset.
+        // Widgets that map a press onto their own geometry (slider, range slider,
+        // colour wheel, scrollbar, table, list) go through this, never `e.stageX`.
+        public function localPointOf(e:MouseEvent):Point
+        {
+            var p:Point = new Point(e.localX, e.localY);
+            var d:DisplayObject = e.target as DisplayObject;
+            if (d == null || d == this.backing) return p;
+            if (this.backing == null) return p;
+            return this.backing.globalToLocal(d.localToGlobal(p));
         }
 
         // Move the backing between the parent's backing (normal) and the stage

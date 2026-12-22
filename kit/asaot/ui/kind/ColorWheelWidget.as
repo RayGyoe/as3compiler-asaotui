@@ -16,6 +16,7 @@ package asaot.ui.kind
     import asaot.ui.LayoutConstants;
     import flash.display.Shape;
     import flash.events.MouseEvent;
+    import flash.geom.Point;
 
     public class ColorWheelWidget implements Widget, WidgetTeardown
     {
@@ -94,11 +95,15 @@ package asaot.ui.kind
         {
             endDrag(n);
             var self:ColorWheelWidget = this;
-            apply(n, e.stageX - n.absX, e.stageY - n.absY);
+            var lp:Point = n.localPointOf(e);
+            apply(n, lp.x, lp.y);
             var st:* = n.app != null ? n.app.stage : null;
             if (st == null) return;
             n.extra[DRAG] = 1;
-            var mv:Function = function(ev:MouseEvent):void { self.apply(n, ev.stageX - n.absX, ev.stageY - n.absY); };
+            var mv:Function = function(ev:MouseEvent):void {
+                var p:Point = n.localPointOf(ev);
+                self.apply(n, p.x, p.y);
+            };
             var up:Function = function(ev:MouseEvent):void { self.endDrag(n); };
             n.extra[MV] = mv; n.extra[UP] = up;
             st.addEventListener(MouseEvent.MOUSE_MOVE, mv);

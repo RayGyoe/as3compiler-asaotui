@@ -1088,6 +1088,22 @@
 | 证据 | 修复前：`ios-touch.highres.console.txt` / `ios-touch.highres.png`；修复后：`ios-touch.png` / `ios-touch.console.txt`（模拟器 high）、`ios-touch.device.png` / `ios-touch.device.console.txt`（真机 high）、`ios-touch.1x.png`（不写 high 的对照） |
 | 状态 | ✅ **已修**（上游 `e453999`，编译器侧）；本条关闭 |
 
+### G59 —— **三层嵌套闭包**把后代 cell 的指针**向上传播越过拥有它的函数体** ⇒ `Codegen error: undefined variable 'cellN'` —— ✅ **已修（上游 `src/emit.ts`，本轮提交）**
+
+> 现场同样是 `ui-demo/ios-touch-demo`：给手机 demo 加「控件页」自检（checkbox → radio → slider 三段
+> `setTimeout` 嵌套）时**编译不过**。与 G57/G58 不同，这条与 iOS 无关，是闭包 cell 传播的通用缺陷。
+
+| 项 | 内容 |
+|---|---|
+| 现象（我们的编译器） | `Codegen error at 394:7: undefined variable 'cell93' in class iostouch_Main` —— 报在**最外层**闭包的第一句 |
+| 触发形状 | 三层：方法 → 闭包 A → 闭包 B → 闭包 C，且**最内层捕获中间闭包 B 的局部**。方法级捕获**不是**必要条件（去掉它照样红），两层嵌套则一律没事 —— 最小复现 `temp/celllab/R2.as`（编译器仓 `temp/`，未入库） |
+| 根因（代码事实） | `src/emit.ts` 的 `buildVarCells()` Pass B 把「后代需要的 cell」并进**每一个**祖先的 `needed`，再据此给祖先的 env 注入 cell 指针捕获。但 `cellN` 这个局部**只在拥有它的函数体里声明** ⇒ 位于拥有者**之上**的祖先拿到指针后，发射时引用了一个未声明的变量 |
+| 修法 | Pass B 吸收后代需求时加 `isStrictAncestorBody(b, fn.body.body)` 过滤：cell 指针只沿「拥有者 → 需要它的闭包」这条链**向下**穿，不再向上越过拥有者 |
+| 语义核对 | 深层捕获**仍按引用**（不是这次修出来的）：三层 + 只在最内层捕获外层局部，写回能被声明体看到（实测 `b=2 c=3;after-inner c=30;after-middle b=20;`） |
+| 回归 | `examples/reg-closure-ref.as` 新增第 9 段（三层 + 中间体拥有 cell + 写回可见）；上游全量 `node test.ts` **416/416** |
+| 库侧现状 | demo 的 Controls 自检三段嵌套闭包现在照常编译运行（模拟器与真机 tour **PASS 23 checks**） |
+| 状态 | ✅ **已修**（上游 `as3compiler/src/emit.ts`，本轮提交）；本条关闭 |
+
 ---
 
 ## 2 不是缺口：已澄清 / 已关闭

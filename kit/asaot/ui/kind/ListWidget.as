@@ -192,6 +192,11 @@ package asaot.ui.kind
             n.extra[HIT_KEY] = 0;
             var target:int = -1;
             var rowIdx:int = -1;
+            // The point in THIS container's space: a click's target is usually a row's
+            // CHILD (avatar, text, badge), and `e.localY` is relative to that child --
+            // reading it straight mapped every row to the first one. `e.stageY` is no
+            // escape either: it is 0 on the pointer router's synthetic events.
+            var ly:Number = n.localPointOf(e).y;
             for (var i:int = 0; i < n.children.length; i++)
             {
                 var c:UiNode = n.children[i];
@@ -199,7 +204,7 @@ package asaot.ui.kind
                 rowIdx = rowIdx + 1;
                 var top:Number = c.backing.y;
                 var bot:Number = top + c.absH;
-                if (e.localY >= top && e.localY < bot) { target = rowIdx; break; }
+                if (ly >= top && ly < bot) { target = rowIdx; break; }
             }
             if (target < 0) return;
             // ABSOLUTE row index: the mounted slice starts at `firstIndex`, and a

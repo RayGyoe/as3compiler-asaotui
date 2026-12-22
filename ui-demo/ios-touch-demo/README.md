@@ -5,20 +5,28 @@
 asaot.ui 的手机骨架（`appBar` + `navStack` + `tabBar` + 可拖动 `scrollView`），
 启动后自动跑一轮自检 tour，然后留在屏幕上可继续手动操作。
 
+四个页签：**Home**（触摸基础：按钮 / 开关 / 可拖动列表）、**Detail**（第二页 + 资料卡）、
+**Controls**（表单与状态控件）、**Contacts**（带头像与徽标的人员列表）。后两页是按手机
+尺寸排的控件展示页 —— 不是把桌面 `air-gallery` 压进竖屏，见下文。
+
 ## 为什么是独立应用，而不是「把 air-gallery 搬上手机」
 
 `air-gallery` 是 **1000×700 的桌面文档站**：53 个页面、41 个 kind、121 处 hover 分支，
 构建清单指向 macOS 的 Skia/SDL 归档。把它放到手机上测的是**错误的东西**（桌面布局挤进
 竖屏），而且它的清单会被 iOS 臂明确拒绝（`applyIosBaseArm` 会丢弃非 iOS 链接集**并报明**）。
 
-这个应用只测手机真正需要的四件事：
+这个应用只测手机真正需要的五件事：
 
 1. **编译器的真实触摸链路** —— 这正是关闭 **G5** 所需的那一半（kit 的 `pointer-touch` /
    `touch-scroll` 探针一直明说它们用的是**合成**事件、验证的是路由语义而非平台输入）；
 2. **手机 shell 的平台事实**（`MobileEnv`：无 hover、声明触摸、**从 `Screen` 实测的安全区与密度**）；
 3. **手机骨架**：`appBar` + `navStack` + `tabBar`（MOBILE.md C1/C2/C3，桌面 demo 从不
    这样组合，因为桌面窗口没有返回栈）；
-4. **手指拖动滚动**：按压延迟、slop、1:1 跟随、惯性与回弹。
+4. **手指拖动滚动**：按压延迟、slop、1:1 跟随、惯性与回弹；
+5. **控件展示页**：`Controls`（checkbox / radio 组 / slider / progress / spinner / badge /
+   avatar / chip / tabs / accordion / textField / numberInput）与 `Contacts`（list + avatar +
+   badge），按手机单列卡片排版。其中四个由 tour 真按（checkbox、radio、slider、列表行），
+   其余只展示。
 
 ## 怎么跑
 
@@ -43,8 +51,8 @@ node run-ios.cjs --timeout 60    # 等 verdict 的秒数（默认 40）
 
 | 宿主 | 结果 |
 |---|---|
-| iOS 模拟器（iPhone 16 Pro，SDK 27.3） | **PASS 11 checks** |
-| 真机 iPhone 17 Pro Max（iOS 27.3） | **PASS 11 checks** |
+| iOS 模拟器（iPhone 16 Pro，SDK 27.3） | **PASS 23 checks** |
+| 真机 iPhone 17 Pro Max（iOS 27.3） | **PASS 23 checks** |
 
 ```
 iostouch: stage 402x874
@@ -55,9 +63,14 @@ iostouch: screen bounds=0,0,440,956 safeArea=0,62,440,860 contentsScaleFactor=3 
 iostouch: env hasTouch=true hasHover=false pixelRatio=3 safeArea=62/0/34/0 appHasHover=false
 iostouch: scale stage/window = 0.9999999842047691   (两个宿主都是 1:1)
 iostouch: tap -> clicks=2 router press=2 taps=2 lastTap=button[btn]
-iostouch: drag moved offsetY 0 -> 280.3 (maxOffsetY=821.5 dragStarts=1 dragMoves=1 dragEnds=1)
-iostouch: PASS 11 checks
+iostouch: drag moved offsetY 0 -> 288 (maxOffsetY=821.5 dragStarts=1 dragMoves=1 dragEnds=1)  # 距离随拖动帧数变化（实测 177~288），断言的是「动了」
+iostouch: list row 0 -> 2                 # 列表页：点第 3 行，选中行真的变了
+iostouch: slider vol 0.4 -> 0.75          # 控件页：点在轨道 75% 处，值跟手
+iostouch: PASS 23 checks
 ```
+
+tour 现在有 7 段：`scale`（换算探测）→ `tap` → `toggle` → `drag` → `tab` → `list`（切到
+Contacts、点第 3 行）→ `controls`（切到 Controls、依次点 checkbox / radio / slider）。
 
 **scale 是测出来的，不是写死的。** `Stage.dispatchTouch` 收的是**窗口像素**，而 tour 要
 按 stage 坐标瞄准节点。tour 先注入一次探测触摸、读回引擎自己算出的 `stageX`，用比值换算；
@@ -138,7 +151,7 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 | appBar 标题边 | 峰值对比 **78**、**6 个中间像素** | 模拟器峰值 **231**、**0 个**；真机平均 **1.49** 个、峰值 229 |
 | `s3d_trace resize` | 无 | 无（修前每帧发散） |
 | 触摸往返 | 1.0 | 1.0（修前 1.0011） |
-| tour | PASS 11 checks | PASS 11 checks（两个宿主） |
+| tour | PASS 11 checks | **PASS 23 checks**（两个宿主；11 是加展示页之前的数） |
 
 不写 `high` 仍是 AIR 的 standard 口径（1 pt = 1 px），清晰度差别是设计使然；`Screen.contentsScaleFactor`
 照旧如实答 **3**（`env pixelRatio=3`），库侧按设备像素算的东西**只在写 `high` 时与光栅自洽**。
@@ -147,13 +160,48 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 （真机 402×874 的舞台按 3.28 铺满 440×956 的窗口），所以右/下黑边在 high 下消失；standard 口径
 下帧仍是舞台尺寸，黑边照旧（G57 仍未修）。
 
+## 两个展示页：Controls / Contacts
+
+`src/Widgets.as` 里按手机单列卡片排的两页，**不改动桌面 `air-gallery`**。
+
+| 页 | 内容 | tour 是否真按 |
+|---|---|---|
+| **Controls** | 表单卡（checkbox ×2、radio 组 ×3、slider）+ 折叠卡（accordion）+ 滚动区（Status：progress ×2 / spinner / badge ×3 / avatar ×2；Pickers：chip ×3 + tabs；Input：textField + numberInput） | ✅ checkbox / radio / slider（都在**滚动区之外**，所以是一次普通按压） |
+| **Contacts** | 标题 + 提示 + `list`（8 行：avatar 缩写 + 姓名 + 角色 + badge） | ✅ 点第 3 行，断言选中行变化 |
+
+排版上踩到并写清的三件事：
+
+1. **`scrollView` 的子节点必须有显式高度**（容器不自我测量，`ScrollViewWidget` 会**抛错**，
+   不是静默压扁）。所以滚动区里是**一个** `column`，高度写实测值 **459pt**（三张静态卡片 +
+   两个 10pt 间距）；accordion 是唯一高度会变的卡片，**放在滚动区之外**。
+2. **卡片标题不占布局位**：`card({ title })` 的标题画在内容盒左上角，会压住第一个子节点 ——
+   这是 `STATUS.md` §3.3 已登记的**已知边界（登记，不修）**，其给出的规避正是本 demo 用的：
+   标题写成一个真正的 `text(...)` 子节点。
+3. **样式键写错会被静默丢弃**：`StyleRefinement.from` 不认识 `borderRadius` / `borderBottom`
+   （kit 里没有这两个键），本 demo 早期样式写的正是它们 ⇒ 圆角与行分隔线**从来没画出来**。
+   现在一律写真键：圆角 `cornerRadii`，单边 `borderWidths: [上, 右, 下, 左]`
+   （`padding: [h, v]` / `[t, r, b, l]` 同理）。
+
+## 本轮为展示页修掉的两处上游缺陷
+
+展示页要真按控件，于是撞到两处**上游**缺陷（都已修、已回归）：
+
+| 位置 | 症状 | 修法 |
+|---|---|---|
+| **编译器**（[`compiler-gaps.md`](../../compiler-gaps.md) **G59**，✅ 已修） | 三层嵌套闭包（方法 → 闭包 → 闭包 → 闭包，且最内层捕获中间闭包的局部）**编译不过**：`undefined variable 'cellN'`。根因是后代 cell 的指针被向上传播、越过了拥有它的函数体 | `emit.ts` 的 `buildVarCells()` Pass B 加「只沿拥有者向下穿」的过滤；`examples/reg-closure-ref.as` 新增第 9 段；上游全量 `node test.ts` **416/416** |
+| **kit**（`STATUS.md` §3.3 第 **31** 条） | 触摸下**滑块按下去恒跳到 0**、**列表点哪行都只选第一行**：`Slider`/`RangeSlider`/`ColorWheel`/`ScrollView` 滚动条/`List` 读 `e.stageX`/`e.stageY`，而指针路由合成的 `MouseEvent` **没有 stage 坐标**（只读、构造器留 0）；`List` 读的 `e.localY` 又是**目标相对**的，而触摸命中的常是行的子节点 | 新增 `UiNode.localPointOf(e)`（目标相对坐标 → 全局 → 本节点坐标系，`TableWidget` 原来的私有 `localOf` 就是它），六个 widget 统一改走它 |
+
+**kit 侧这条目前只有本 demo 的 tour 当钉子**（`list row 0 -> 2`、`slider vol 0.4 -> 0.75`，
+两个宿主）—— 既有探针派发的都是 stage 坐标正确的真鼠标事件，或只点绑定控件。
+
 ## 目录
 
 | 文件 | 作用 |
 |---|---|
 | `app.xml` | AIR 描述符：402×874（iPhone 16 Pro 逻辑尺寸）、`systemChrome none`、`renderMode cpu` |
 | `src/Main.as` | 自检 tour + 模型；`Multitouch.inputMode = TOUCH_POINT`（**必须显式设**，AIR 默认 `gesture` 模式本后端不派发任何东西） |
-| `src/TouchView.as` | 手机骨架：`appBar` + `navStack` + `tabBar` + `scrollView` |
+| `src/TouchView.as` | 手机骨架：`appBar` + `navStack` + `tabBar` + `scrollView`，以及 Home / Detail 两页 |
+| `src/Widgets.as` | 展示页：`Controls`（表单 / 状态 / 选择器 / 折叠 / 输入）与 `Contacts`（列表），Detail 页复用的资料卡也在此 |
 | `run-ios.cjs` | 构建（零绕路）+ 安装 + attach console + 截图 + 判定 |
 | `ios-touch.png` / `ios-touch.console.txt` | **模拟器**运行的证据（截图 + console，配套；当前是 `high`） |
 | `ios-touch.1x.png` | 不写 `high`（AIR standard 1x 光栅被 3x 放大）的对照截图 |

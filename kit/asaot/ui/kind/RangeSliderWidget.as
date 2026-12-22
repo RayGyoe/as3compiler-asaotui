@@ -207,7 +207,7 @@ package asaot.ui.kind
             if (n.inert()) return;
             this.endDrag(n);
             var w:Number = n.absW > 1 ? n.absW : 180;
-            var x:Number = e.stageX - n.absX;
+            var x:Number = n.localPointOf(e).x;
             var lo:Number = Number(n.extra[LO]);
             var hi:Number = Number(n.extra[HI]);
             var dl:Number = x - w * lo;
@@ -234,7 +234,7 @@ package asaot.ui.kind
         {
             var which:String = String(n.extra[DRAG]);
             if (which.length == 0) return;
-            var x:Number = e.stageX - n.absX;
+            var x:Number = n.localPointOf(e).x;
             var v:Number = this.at(n, x);
             var lo:Number = Number(n.extra[LO]);
             var hi:Number = Number(n.extra[HI]);

@@ -14,8 +14,18 @@ iostouch: phase toggle
 iostouch: touchBegin id=2 stageX=30.000001922249794 stageY=241.50001645088196 localX=18.000001922249794 localY=22.000016450881958
 iostouch: phase drag
 iostouch: touchBegin id=3 stageX=201 stageY=522.7500330209732 localX=189 localY=29.250033020973206
-iostouch: drag moved offsetY 0 -> 280.29536942507787 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
+iostouch: drag moved offsetY 0 -> 287.96364751682717 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
 iostouch: phase tab
-iostouch: touchBegin id=4 stageX=301.5 stageY=811.9999873638153 localX=100.5 localY=6.249987363815308
+iostouch: touchBegin id=4 stageX=150.75 stageY=811.9999873638153 localX=50.25 localY=6.249987363815308
+iostouch: phase list
+iostouch: touchBegin id=5 stageX=351.75 stageY=811.9999873638153 localX=50.25 localY=6.249987363815308
+iostouch: touchBegin id=6 stageX=201 stageY=326.4999934434891 localX=189 localY=140.99999344348907
+iostouch: list row 0 -> 2
+iostouch: phase controls
+iostouch: touchBegin id=7 stageX=251.25 stageY=811.9999873638153 localX=50.25 localY=6.249987363815308
+iostouch: touchBegin id=8 stageX=32.99999941885471 stageY=177.0000037252903 localX=7.999999418854713 localY=9.000003725290298
+iostouch: touchBegin id=9 stageX=116.02050572633743 stageY=232.99999791383743 localX=7.999997913837433 localY=8.999997913837433
+iostouch: touchBegin id=10 stageX=145.0000028014183 stageY=284.0000049471855 localX=120.0000028014183 localY=32.000004947185516
+iostouch: slider vol 0.4 -> 0.7500000175088644
 iostouch: phase done
-iostouch: PASS 11 checks
+iostouch: PASS 23 checks

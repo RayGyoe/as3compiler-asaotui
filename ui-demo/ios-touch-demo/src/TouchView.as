@@ -22,11 +22,15 @@ package iostouch {
       flexDirection: "column", flexGrow: 1, padding: 12, gap: 10,
       background: 0xFFFFFF
     });
+    // `cornerRadii`, NOT `borderRadius`: `StyleRefinement.from` DROPS a key it does
+    // not know, so the radius this demo used to ask for was silently ignored and
+    // every box came out square. Same for `borderBottom` below -- a single edge is
+    // `borderWidths: [top, right, bottom, left]`.
     private static const BTN:StyleRefinement = StyleRefinement.from({
-      size: [pct(1), 44], background: 0x2563EB, borderRadius: 10
+      size: [pct(1), 44], background: 0x2563EB, cornerRadii: 10
     });
     private static const SW:StyleRefinement = StyleRefinement.from({
-      size: [pct(1), 44], background: 0xE5E7EB, borderRadius: 10
+      size: [pct(1), 44], background: 0xE5E7EB, cornerRadii: 10
     });
     // `width: pct(1)` is NOT optional here. ScrollViewWidget.measure pins an
     // auto-width scroll view to DEFAULT_W (200pt) with `setPointSize`, so it never
@@ -36,13 +40,14 @@ package iostouch {
     // Every existing scrollView probe passes an explicit `size`, so nothing in the
     // kit's own suite covers the auto-width case.
     private static const SV:StyleRefinement = StyleRefinement.from({
-      width: pct(1), flexGrow: 1, background: 0xF9FAFB, borderRadius: 10
+      width: pct(1), flexGrow: 1, background: 0xF9FAFB, cornerRadii: 10
     });
     private static const ROW:StyleRefinement = StyleRefinement.from({
-      size: [pct(1), 44], background: 0xFFFFFF, borderBottom: 1, borderColor: 0xE5E7EB
+      size: [pct(1), 44], background: 0xFFFFFF, borderWidths: [0, 0, 1, 0],
+      borderColor: 0xE5E7EB
     });
     private static const STATUS:StyleRefinement = StyleRefinement.from({
-      size: [pct(1), auto()], padding: [8, 6], background: 0xEEF2FF, borderRadius: 8,
+      size: [pct(1), auto()], padding: [8, 6], background: 0xEEF2FF, cornerRadii: 8,
       text: { fontSize: 12, color: 0x3730A3 }
     });
 
@@ -94,8 +99,16 @@ package iostouch {
         text("A second page of the nav stack. Hidden pages stay mounted, so the "
           + "scroller on the first page keeps its offset while this one is shown.", {
           key: "dbody", style: StyleRefinement.from({
-            size: [pct(1), auto()], text: { fontSize: 14, color: 0x4B5563 } }) })
+            size: [pct(1), auto()], text: { fontSize: 14, color: 0x4B5563 } }) }),
+        Widgets.profile()
       ]);
+
+      // The two showcase pages (form controls / status / pickers / disclosure /
+      // input, and a contacts list) live in Widgets.as so this file stays the phone
+      // SKELETON: appBar + navStack + tabBar, plus the touch-basics page the tour
+      // drives.
+      var controls:Node = Widgets.controls(host);
+      var people:Node = Widgets.people(host);
 
       return column({ key: "root", style: ROOT }, [
         appBar({ key: "bar", safeArea: "top", title: "asaot.ui touch" }),
@@ -104,13 +117,15 @@ package iostouch {
         // wrapper, so a stack with no height collapses every page to zero and the
         // bar below slides up over them. The height is DERIVED (navHeight) because
         // the bars' safe-area padding is real on a notched device.
-        navStack([home, detail], { key: "nav", activeIndex: st.tab,
+        navStack([home, detail, controls, people], { key: "nav", activeIndex: st.tab,
           style: StyleRefinement.from({ size: [pct(1), navHeight()] }) }),
         tabBar({
           key: "tabs", selectedIndex: st.tab,
           items: [
             { key: "tab0", label: "Home" },
-            { key: "tab1", label: "Detail" }
+            { key: "tab1", label: "Detail" },
+            { key: "tab2", label: "Controls" },
+            { key: "tab3", label: "Contacts" }
           ],
           onSelect: function (idx:int):void { host.setTab(idx); }
         })
