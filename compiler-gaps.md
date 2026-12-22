@@ -992,41 +992,70 @@
 
 ---
 
-### G52 —— `--target ios --ios-window` **覆盖 `cfg.sources`，把 `--air-app` 注入的 `vendor/skia_text_glue.cc` 丢了**（`ASC_HAVE_TEXT` 却留在 defines 里）⇒ 任何画文字的 iOS 窗口臂构建链接失败
+### G52 —— `--target ios --ios-window` **覆盖 `cfg.sources`，把 `--air-app` 注入的 `vendor/skia_text_glue.cc` 丢了**（`ASC_HAVE_TEXT` 却留在 defines 里）⇒ 任何画文字的 iOS 窗口臂构建链接失败 —— ✅ **已修（上游 `cc2b3dc`，已推送）**
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `applyIosWindowedArm`（`src/ios.ts:103` 起）无条件执行 `cfg.sources = [skia_glue.cc, window_glue.cc, ios_present.mm]`，而 `src/index.ts:1153` 在此之前刚把 `vendor/skia_text_glue.cc` push 进 `cfg.sources`（因为程序用了 `flash.text`）并加上 `ASC_HAVE_TEXT`。源丢了、define 留着 ⇒ 生成的 C 引用 `_sk_textlayout_*`，链接期报一串 undefined symbol |
 | 实证 | `ui-demo/ios-touch-demo`（纯 asaotui 库，kit 大量用 `text()`）首次构建：`ld: symbol(s) not found: _sk_textlayout_new_paragraph / _sk_textlayout_paint / _sk_textlayout_rects_for_range …`，全部来自 `o0-IosTouchApp.c.o` |
 | 影响 | **任何画文字的 iOS 窗口臂 app 都构建不出来**——而 `asaotui` 没有一个页面不画文字。`examples/ios`（阶段四百八十八的探针）没撞到，只因为它不画字 |
-| 库侧绕路（已实装） | `ui-demo/ios-touch-demo/run-ios.cjs` 用同一 triple/defines 预编译 `skia_text_glue.cc`，做成 `libastextglue-asaotui-workaround.a` 放进 `build-tools/skia-src/out/ios-arm64{,-sim}/` —— `applyIosWindowedArm` 会枚举该目录**所有** `.a` 进链接行，名字又排在 `libskparagraph.a` 之前（静态库顺序刚好正确）。**这是绕路，不是修**：它往共享依赖树里放了一个文件，故文件名带 `-asaotui-workaround` 标记，编译器修好后 `rm` 掉即可 |
+| 库侧绕路（已实装，**上游修好后待退役**） | `ui-demo/ios-touch-demo/run-ios.cjs` 用同一 triple/defines 预编译 `skia_text_glue.cc`，做成 `libastextglue-asaotui-workaround.a` 放进 `build-tools/skia-src/out/ios-arm64{,-sim}/` —— `applyIosWindowedArm` 会枚举该目录**所有** `.a` 进链接行，名字又排在 `libskparagraph.a` 之前（静态库顺序刚好正确）。**这是绕路，不是修**：它往共享依赖树里放了一个文件，故文件名带 `-asaotui-workaround` 标记，编译器修好后 `rm` 掉即可。**现状**：两份归档已从两个 skiaOut 移出；`run-ios.cjs` 的生成逻辑还在（缺归档时仍会重编一份）⇒ **退役 = 删掉该段 + 去掉 `--cflag -UASC_HAVE_CURL`**。已实测：归档在场时与编译器自编的 text glue **不产生重复符号**，故留着也不会坏 |
 | 建议（上游） | `applyIosWindowedArm` 保留 `cfg.sources` 里已存在的 `skia_text_glue.cc`（或与 `ASC_HAVE_TEXT` 同口径：有 define 就必须有源）。属**工具链缺口**，不涉 AIR 语义 |
-| 状态 | **已实测**（模拟器 + 真机均复现；绕路后两者均 `PASS 11 checks`） |
+| 状态（上游 `cc2b3dc` 已修） | ✅ **工具链缺陷，已修**：`applyIosWindowedArm` 不再无条件 `cfg.sources = [三个固定文件]` —— 源表里已有 `vendor/skia_text_glue.cc`、或 defines 里有 `ASC_HAVE_TEXT` / `ASC_HAVE_TEXT=*` 时**保留/补上**该源（`as3compiler/src/ios.ts`）。与 G53 合并为一条规则：**define 不得活得比它的翻译单元久**。实测（iPhone 16 Pro 模拟器，绕路归档**不在场**）：只画文字的窗口臂构建成功；文字 + 仅声明 `URLRequest` 的窗口臂构建成功并运行（`iosgap: ready req=true` / `frames ok`）。修前同一探针：`ld: symbol(s) not found for architecture arm64`（一串 `_sk_textlayout_*`）。回归钉 `as3compiler/test/unit/ios.ts`（3 条）；全量 `node test.ts`：examples **369/369**、unit **415/415** |
 | 证据落盘 | `ui-demo/ios-touch-demo/README.md`、`ios-touch.console.txt` |
 
-### G53 —— `--target ios --ios-window` **不清洗 `cfg.defines`**，`ASC_HAVE_CURL=1` 留存 ⇒ iOS 无 curl 树，编译期就失败
+### G53 —— `--target ios --ios-window` **不清洗 `cfg.defines`**，`ASC_HAVE_CURL=1` 留存 ⇒ iOS 无 curl 树，编译期就失败 —— ✅ **已修（上游 `cc2b3dc`，已推送）**
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `applyIosWindowedArm` 覆盖了 `sources` / `objects` / `includePaths` / `linkPaths` / `linkLibs` / `frameworks`，**唯独没动 `cfg.defines`**。`--air-app` 的 `detectNetworking`（`src/air-app.ts`）只要在编译面里扫到 `URLRequest` 或 `air.net.WebSocket` 就加 `ASC_HAVE_CURL=1` + curl include/lib —— 而 iOS **没有** curl 树：`vendor/curl/lib` 只有 `macos-arm64` / `windows-x64` / `windows-x86`，iOS SDK 也不带 libcurl |
 | 实证 | `ui-demo/ios-touch-demo` 构建：`fatal error: 'curl/curl.h' file not found`（生成的 C 在 `#if defined(ASC_HAVE_CURL)` 里无条件 include）；补上 include 后链接期报 `_curl_global_init / _curl_share_init / _curl_slist_append …` undefined。触发源是 kit 的 `ImageWidget.as`（`flash.net.URLRequest`），**本 app 一个网络调用都没写** |
 | 影响 | 只要编译面里有任何 `URLRequest`（asaotui 的 `ImageWidget` 就是），iOS 窗口臂就构建不出来。注意 `applyIosBaseArm`（非窗口形态）**已经**做了链接集清洗并报明丢弃项，窗口臂漏了同一件事 |
-| 库侧绕路（已实装） | `run-ios.cjs` 传 `--cflag -UASC_HAVE_CURL`。`cfg.cFlags` 落在**每个编译步骤的 `defineArgs` 之后**（`buildIosSteps`），而生成的 C 把整个 curl 后端包在 `#if defined(ASC_HAVE_CURL)` 里 ⇒ 取消定义后走「无后端」诚实路径（`as_job_run` 报 `AS_JOB_ERR_UNSUPPORTED`，不静默假装成功）。**链接步骤不含 `cfg.cFlags`**，所以这只能靠 `-U`，补 `-L`/`-l` 是无效的 |
+| 库侧绕路（已实装，**上游修好后待退役**） | `run-ios.cjs` 传 `--cflag -UASC_HAVE_CURL`。`cfg.cFlags` 落在**每个编译步骤的 `defineArgs` 之后**（`buildIosSteps`），而生成的 C 把整个 curl 后端包在 `#if defined(ASC_HAVE_CURL)` 里 ⇒ 取消定义后走「无后端」诚实路径（`as_job_run` 报 `AS_JOB_ERR_UNSUPPORTED`，不静默假装成功）。**链接步骤不含 `cfg.cFlags`**，所以这只能靠 `-U`，补 `-L`/`-l` 是无效的。**现状**：上游已在 `cfg.defines` 层丢弃该宏（并报明），这个 `-U` 现在是**无害冗余**，退役时一并删掉 |
 | 建议（上游） | iOS 窗口臂与 `applyIosBaseArm` 同口径清洗 `cfg.defines` 中的 `ASC_HAVE_CURL`（并**报明**丢弃）；若将来真要 iOS 网络，应先补 iOS curl 树再保留该 define。属**工具链缺口** |
-| 状态 | **已实测**（编译期 + 链接期两道都复现；绕路后模拟器与真机均 `PASS 11 checks`） |
+| 状态（上游 `cc2b3dc` 已修） | ✅ **工具链缺陷，已修**：新增 `dropIosHostOnlyDefines(cfg)`，**两个 arm**（`applyIosWindowedArm` 与 `applyIosBaseArm`）都丢弃 `ASC_HAVE_CURL` / `ASC_HAVE_CURL=*` / `CURL_STATICLIB*` 并**报明**：`[ios] no iOS curl tree: dropped ASC_HAVE_CURL=1 -- flash.net networking reports "no backend" on iOS`。`flash.net` 因此走运行时诚实的「无后端」路径（不静默假装成功）。实测（模拟器）：修前 `fatal error: 'curl/curl.h' file not found`（补 include 后链接期再报 `_curl_global_init / _curl_share_init / _curl_slist_append …` undefined）⇒ 修后同一探针构建成功并运行。回归钉 `as3compiler/test/unit/ios.ts` |
 | 证据落盘 | `ui-demo/ios-touch-demo/README.md`、`ios-touch.console.txt` |
 
-### G54 —— iOS 窗口臂**没有把安全区 insets（与 pixelRatio）桥接给 AS3** ⇒ `MobileEnv` 只能如实答 0，页面会画进刘海/状态栏
+### G54 —— iOS 窗口臂**没有把安全区 insets（与 pixelRatio）桥接给 AS3** ⇒ `MobileEnv` 只能如实答 0，页面会画进刘海/状态栏 —— ✅ **已修（上游 `a0a1276` + `0aaf471`，已推送）**
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `vendor/ios_entry.mm:139` 确实取了 `vc.view.safeAreaLayoutGuide`，但**只用于 UIKit 文本宿主自己的日志视图约束**（`#else` 分支，非窗口臂）。窗口臂走 SDL，AS3 侧没有任何通道能读到 insets；`pixelRatio` 同理（`window_glue.cc` 只有 macOS 的 `backingScaleFactor`，iOS 走 SDL 查询，AS3 看不见） |
 | 实证 | `ui-demo/ios-touch-demo` 在真机 iPhone 17 Pro Max 上报 `env … safeArea=0/0/0/0`，截图里 appBar 标题贴在状态栏区域——`appBar({ safeArea: "top" })` 这个 opt **写了但不生效**，因为没人告诉它 inset 是多少 |
 | 影响 | **手机 app 的第一道坎**：`Env.safeArea` 是 kit 唯一的平台事实入口（`Env.as` 的设计就是「平台事实一个接口、一个消费点」），答 0 意味着 `safeArea: true` 的容器不做任何避让。`MobileEnv` 因此只能**如实答 0**——硬编一个现代 iPhone 的 `(47,0,34,0)` 会在没有刘海的设备上凭空多出内边距，且**静默** |
-| 库侧现状（不是绕路，是诚实） | `kit/asaot/ui/MobileEnv.as` 把 `safeArea`/`pixelRatio` 做成**构造参数、默认 0/1**，并在文件头写明「没人数过就答 0，不猜」。`appBar`/`tabBar` 的 `safeArea` opt 已经接好，编译器一旦桥接真值就自动生效，**库侧零改动** |
-| 建议（上游） | `ios_present.mm` 把 `safeAreaLayoutGuide` 的四边 insets（换算成逻辑点）与 backing scale 暴露给运行时（与 `Capabilities.screenDPI`/`touchscreenType` 同级的平台查询），供 `Env` 消费。属**增强/工具链**（AIR 在 iOS 上由平台视图自动避让，本项目自绘 ⇒ 必须自己拿） |
-| 状态 | **已实测**（真机截图可见标题进状态栏；`MobileEnv` 的 0 是有意为之，不是缺陷） |
-| 证据落盘 | `kit/asaot/ui/MobileEnv.as` 文件头、`ui-demo/ios-touch-demo/ios-touch.png`、`README.md` |
+| 库侧现状（不是绕路，是诚实） | `kit/asaot/ui/MobileEnv.as` 把 `safeArea`/`pixelRatio` 做成**构造参数、默认 0/1**，并在文件头写明「没人数过就答 0，不猜」。`appBar`/`tabBar` 的 `safeArea` opt 已经接好，编译器一旦桥接真值就自动生效，**库侧零改动**。⚠️ **订正**：最后半句不准确 —— `MobileEnv` 是**构造参数制**，真值要由**壳**读 `Screen.mainScreen.safeArea` / `.contentsScaleFactor` 再传进去，**库侧不是零改动**。`ui-demo/ios-touch-demo/src/Main.as:96` 现在仍是 `new MobileEnv(1, 0, 0, 0, 0)`（硬编）⇒ **接线是库侧剩余项**（另见 `MOBILE.md` B9「安全区 / `pixelRatio` 查询」仍标着「**增强**（AIR 无此 API）」，该判定已随本条订正失效） |
+| 建议（上游） | `ios_present.mm` 把 `safeAreaLayoutGuide` 的四边 insets（换算成逻辑点）与 backing scale 暴露给运行时（与 `Capabilities.screenDPI`/`touchscreenType` 同级的平台查询），供 `Env` 消费。~~属**增强/工具链**（AIR 在 iOS 上由平台视图自动避让，本项目自绘 ⇒ 必须自己拿）~~ ⇒ **原判定已订正：这是遗留欠账，不是增强**。AIR 官方参考：`flash.display.Screen.safeArea`（**AIR 50.0**，只读 `Rectangle`：「排除刘海/曲面边等内容可能不可见的区域；无刘海设备上等于 `visibleBounds`」）、`Screen.contentsScaleFactor`（**AIR 50.0**）。AIR **不**自动避让 —— 它给的是**查询 API**，由开发者自己处理。按本文档纪律（AIR 有、我们无 ⇒ 缺陷）本条归 `### 遗留待开发`，**不是** `### 增强待做` |
+| 状态（上游已修：`a0a1276` + `0aaf471`） | ✅ **遗留欠账，已修**。① `Screen.safeArea`（AIR 50.0）：符号表 + `Screen_get_safeArea` + `_safe_area` 槽（进 GC props 表）+ `Screen_mk` 缓存**第三个活 `Rectangle`**（AIR 重复读是同一对象）+ `as_screen_safe_area`；桌面/web 答 `visibleBounds`，iOS 经 `ios_safe_area_insets` 读 UIKit `safeAreaInsets` 并按 `bw/ww`、`bh/wh` 折进 `Screen` 显示空间。**iPhone 16 Pro 模拟器实测**：`bounds=0,0,402,874` / `visible=0,0,402,874` / `safe=0,62,402,778`（灵动岛 62pt + home indicator 34pt）。② 选窗规则按**面积**优先、foreground-active scene 加小分、`keyWindow` 加更小分、**隐藏窗口不淘汰**（实测 SDL 那个窗口 `hidden=1 key=0` 却带着正确 insets；「跳过隐藏 + 只认 keyWindow」的第一版会退回 `bounds`）。③ `Screen.contentsScaleFactor`（AIR 50.0）：macOS `NSScreen.backingScaleFactor` / Windows 物理÷逻辑显示比 / iOS `UIScreen.scale` / web `window.devicePixelRatio` / 无后端答 `1.0`（不答 0）。④ 顺带补齐 AIR 31.0 的 `Screen.mode`/`modes` + `flash.display.ScreenMode`（四个只读 int，无公开构造器 ⇒ `new ScreenMode()` **响亮报错**）与 AIR 2.6 的软键盘面（`SoftKeyboardEvent` 三常量 + 五参全必填构造、`InteractiveObject.needsSoftKeyboard` / `requestSoftKeyboard()`）。**实测抓到并修掉一处「半空对」**：`Screen_get_mode` 原先只判查询成败、不判后端是否支持，而 SDL 在 iOS 上仍答得出当前模式 ⇒ 出现 `mode=402x874` 配 `modes=null`（AIR 从不产生）；现在两个 getter 共用同一个支持开关。**实测**：宿主窗口臂 `contentsScaleFactor=2` / `mode=1800x1169 rr=120 cd=32` / `modes=88`；宿主无窗口 `scale=1` / `mode=null modes=null`；iPhone 16 Pro 模拟器 `scale=3` / `mode=null modes=null` / setter 无效果（AIR 移动端口径）。示例 `as3compiler/examples/screen-mode.as` + 清单；钉 `as3compiler/test/unit/screenmode.ts`（39 条）+ `platform.ts`（5 条 safeArea）；全量 `node test.ts`：examples **370/370**、unit **416/416** |
+| 证据升级（2026-12-22，本轮） | ✅ **本机装有 AIR SDK 51.4.1**（`~/Documents/Software/AIRSDK/AIRSDK_51.4.1`，`mxmlc` + `adl` 均可用；`air-check/README.md` 里那份 `/d/Adobe/...` + `mxmlc.bat` + `adl.exe` 是 Windows 机器上的旧记录）⇒ 本条**已从「只读官方参考」升级为 adl 实测**（探针 `as3compiler/temp/g54-air/`）。实测同时抓出并**修掉 7 处与 AIR 不符**（此前全部只按参考实现）：① 刘海屏上 `safeArea` **不等于** `visibleBounds` —— AIR 把左、上两条边各内缩 `NSScreen.safeAreaInsets.top`（实测 38pt）、右/下不动，无刘海屏才等于 `visibleBounds`（外接 2560×1440 实测）；② `ms.mode === ms.mode` 在 AIR 为 **true**（原先每次读新建）；③ `getQualifiedClassName(mode)` 是 `flash.display::ScreenMode`（原先裸名）；④ 设 `mode` 在 AIR **不抛也不生效**（非全屏与全屏都是；参考写的「非全屏抛异常」在本机不成立）—— 原先抛 `Error`；⑤ `new ScreenMode()` 是 `ArgumentError #2012`、文案恰为 `Error #2012`（原先 `Error` + 自造文案；带参构造两边都是**编译期**错）；⑥ `SoftKeyboardEvent.toString()` 有自己的形状（原先继承 `Event`）；⑦ `clone()` 返回 `SoftKeyboardEvent` 并保留 `relatedObject` 身份与 `triggerType`（原先返回 `Event`）。回归钉 `test/unit/screenmode.ts` **43 条**（39 → 43）+ `platform.ts` 新增 macOS safe-area 钉 |
+| 如实报明的遗留 | ① **移动端 `mode` / `modes` 同时为 `null` 仍属参考口径**：桌面 adl 的 `-profile mobileDevice` 仍报宿主屏幕（实测），无法这样验证。② `modes` 是 **SDL 枚举口径**（本机 88 条、含当前模式），AIR 自己枚举 60 条且**不含**当前模式；桌面 `ScreenMode.width/height` 是 SDL 口径（macOS 为点）。③ macOS `safeArea` 只在 `safeAreaInsets.top` 非零这一种组合上实测过，其它 inset 组合未测。④ 无后端弹虚拟键盘 ⇒ `SoftKeyboardEvent` **只成型、不派发**；`requestSoftKeyboard()` 如实答 `false`、**不伪造焦点**（AIR 文档写它会把焦点给该实例）。⑤ `softKeyboard` / `softKeyboardInputAreaOfInterest` 仍未实现。⑥ 非 `InteractiveObject` 的 `relatedObject` 两边都是 `TypeError #1034`，但我们的文案比 AIR 的裸 `Error #1034` 更详细（全局既有差异，未在本轮改）。⑦ iOS 舞台尺寸仍来自描述符（`440x956`）而非屏幕（`402x874`）—— AIR 在 iOS 上舞台即屏幕，单列一条 |
+| 证据落盘 | `kit/asaot/ui/MobileEnv.as` 文件头、`ui-demo/ios-touch-demo/ios-touch.png`、`README.md`；上游 `as3compiler/docs/{zh-cn,en}/ios.md`、`TODO.md` |
+
+---
+
+### G55 —— iOS 窗口臂**上屏几何把舞台顶部裁掉 82 点**（曾被误判为「文字引擎 / 字体 / ICU 缺口」）—— ✅ **已修（上游 `a0a1276`，已推送）**
+
+> 本条是在验证 G52 时顺带撞到并修掉的：G52 修好后「能构建、能跑、帧能上屏」，但**文字零字形**。它当时不在登记范围内，故补登于此，免得下一位再往字体/ICU 方向查。
+
+| 项 | 内容 |
+|---|---|
+| 现象 | iOS 窗口臂上 `TextField` 零字形，而深色底等图形正常上屏 |
+| 排除链（都实测过） | ① 排版度量与 macOS **完全一致**（`textWidth=129.41015625` / `textHeight=24` / `numLines=1`）⇒ 字体解析、ICU、shaping、paragraph 全对；② paint **确实被调用**（light 路径 `drawGlyphs`），typeface 解析成功、10 个 glyph、颜色正确，canvas 读回有墨（`ink=412/4096`）；③ 上屏缓冲里**也有**那抹绿（`greenInk=824`，RGBA premul、alpha 全 255、样本像素 `05aa05ff`）且位置正确（bbox `[23,43..150,61]`）；④ 但屏幕整图**零绿像素**，而整图主色 `(16,16,16)` 证明那层深色**确实是我们的帧** |
+| 根因 | 帧 `440x956`，root view/layer `402x874`。`contentsGravity = kCAGravityTopLeft` + `masksToBounds` 在该宿主下**实测为底对齐** ⇒ 顶部 `956 − 874 = 82` 点被裁，所有 `y < 82` 的内容（含 `y=40` 的 `TextField`）落在屏幕外。**决定性隔离**：文字挪到 `y=400` **正常显示**，而顶部 `(20,40)` 的绿矩形**不显示** ⇒ 是**位置**问题，不是文字问题 |
+| 修法 | 不依赖 gravity，每帧**显式摆几何**：`layer.bounds = (0,0,w,h)`、`layer.position = (w/2,h/2)`（默认 anchor `0.5/0.5` ⇒ 左上角钉在视图原点）、`masksToBounds = NO`；attach 不再依赖 `contentsGravity` 与 layer 裁剪 |
+| 实测 | 12 条标尺带精确落在屏幕点 `0,40,…,440`，参考带 `760/800/840`，舞台 `y` 与屏幕点 **1:1**；超尺寸内容改在**右/下**裁（对齐 AIR 的顶左 1:1 语义）；原 `y=40` 的 `TextField` 正常显示，点坐标 bbox `[23.0,43.0..150.7,61.3]` |
+| 教训（写给下一位） | 度量一致 + canvas 有墨 + present 缓冲有墨 ⇒ 剩下只可能是**上屏几何**，不要再往字体/ICU 归因。临时诊断已全部清掉（`vendor/skia_text_glue.cc` 回到提交态、`vendor/ios_present.mm` 无探针、构建零 `trace-*` 输出），清理后文字仍正常 |
+| 遗留 | iOS 舞台尺寸仍来自描述符（`440x956`）而非屏幕（`402x874`）—— AIR 在 iOS 上舞台即屏幕，**单列一条**，与本条（上屏几何）无关 |
+| 状态 | ✅ 已修；钉 `as3compiler/test/unit/ios.ts` 2 条（显式 `layer.bounds`/`layer.position`；`masksToBounds = NO` 且全仓无 `= YES`）；全量回归 examples **369/369**、unit **415/415** |
+
+### G56 —— `--air-app` + `--ios-headless` **define 活得比翻译单元久**（`ASC_USE_WINDOW` 留存）⇒ 链接失败 —— ✅ **已修（上游 `a0a1276`，已推送）**
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `--air-app` + `--ios-headless` 构建在链接期失败：`applyIosBaseArm` 已把 `window_glue.cc` 连同 SDL2 / host 预编译对象一起丢掉，但 `--air-app`（`src/air-app.ts`）注入的 `ASC_USE_WINDOW=1` 还留在 `cfg.defines` 里 ⇒ 生成的 C 引用 `_sk_menu_install_app` / `_sk_dock_bounce` / `_sk_clipboard_get_text` / `_sk_display_usable_bounds` 等一串符号 |
+| 根因 | 与 G52/G53 **同一类**：define 不得活得比它的翻译单元久。`effectiveDefines` 不会把被丢的 define 补回来，所以 base arm 直接丢就是正解 |
+| 修法 | `applyIosBaseArm` 在「无 Skia 早退」**之前**丢弃 `ASC_USE_WINDOW` / `ASC_USE_WINDOW=*`，并报明：`[ios] no window backend in this shape: dropped ASC_USE_WINDOW=1 -- menus, Dock, clipboard, screen queries and touch answer their no-backend values -- a program that needs the window backend must be built with --ios-window` |
+| 实测 | 构建 exit 0；运行 `headless: screens=1 bounds=0,0,0,0 visible=0x0 colorDepth=32` / `headless: ok`；剪贴板明确报 `not implemented by this build: Clipboard.setData (this build has no clipboard backend; the value stays in the Clipboard object)` ⇒ **诚实答复，不静默降级** |
+| 状态 | ✅ 已修；钉 `as3compiler/test/unit/ios.ts` 2 条（ios 组 36 → 38） |
 
 ---
 
