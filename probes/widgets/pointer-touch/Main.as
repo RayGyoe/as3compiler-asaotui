@@ -36,6 +36,7 @@ import flash.filesystem.File;
 import flash.filesystem.FileMode;
 import flash.filesystem.FileStream;
 import flash.geom.Rectangle;
+import flash.ui.Multitouch;
 import flash.utils.ByteArray;
 import flash.utils.setTimeout;
 
@@ -282,6 +283,36 @@ function phaseHoverBack():void
     touchAt(TouchEvent.TOUCH_MOVE, 4, 80, 26);
     expect(app.getHover() == btn, "a synthetic touch move replaced the engine's hover (" + nameOf(app.getHover()) + ")");
     touchAt(TouchEvent.TOUCH_END, 4, 80, 26);
+    setTimeout(phaseMapTouch, 250);
+}
+
+// ---- phase 6: the runtime's touch->mouse mapping is OFF, a REAL mouse is not ----
+//
+// AIR's Multitouch.mapTouchToMouse defaults to TRUE: the runtime dispatches a mouse
+// event IN ADDITION to the touch event. This library IS the touch policy -- the
+// router decides press / tap / drag from the touch stream and then synthesizes the
+// node-level mouse events the widgets listen for -- so the mapped mouse events have
+// to be off, or every tap fires twice.
+//
+// MEASURED with XCUITest on a real finger (ui-demo/ios-touch-demo, 2026-12-23): with
+// the mapping left on, one tap fired a button's click twice and a checkbox toggled
+// twice, i.e. back to where it started. No synthetic probe can see that -- this arm
+// only pins the switch being thrown, plus the fact that a REAL mouse (a different
+// event stream) still presses and clicks exactly once.
+function phaseMapTouch():void
+{
+    stageMark("mapTouchToMouse off");
+    expect(Multitouch.mapTouchToMouse == false,
+        "the kit left the runtime's touch->mouse mapping ON (a real finger would double every tap)");
+
+    var p:UiNode = app.findByKey("btn");
+    var before:int = st.btnClicks;
+    stage.dispatchMouse(70, 66, "mouseDown");
+    expect(p.state.pressed == 1, "a real mouseDown did not press the button");
+    stage.dispatchMouse(70, 66, "mouseUp");
+    expect(p.state.pressed == 0, "the button stayed pressed after a real mouseUp");
+    stage.dispatchMouse(70, 66, "click");
+    expect(st.btnClicks == before + 1, "a real mouse click did not click the button (" + st.btnClicks + ")");
     setTimeout(finish, 250);
 }
 

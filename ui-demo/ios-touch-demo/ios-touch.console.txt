@@ -1,5 +1,7 @@
+iostouch: vsync event available=false refreshRate=60
 iostouch: phase scale
 iostouch: stage 402x874
+iostouch: frameRate=60 vsyncEnabled=true
 as-aot: a touch device is present, but SDL2 cannot report its maximum touch-point count; Multitouch.maxTouchPoints answers 0
 iostouch: caps maxTouchPoints=0 supportsTouchEvents=true supportsGestureEvents=false supportedGestures=null touchscreenType=finger inputMode=touchPoint
 iostouch: screen bounds=0,0,402,874 safeArea=0,62,402,778 contentsScaleFactor=3
@@ -12,9 +14,10 @@ iostouch: touchBegin id=1 stageX=201 stageY=187.50000670552254 localX=189 localY
 iostouch: tap -> clicks=2 router press=2 taps=2 lastTap=button[btn]
 iostouch: phase toggle
 iostouch: touchBegin id=2 stageX=30.000001922249794 stageY=241.50001645088196 localX=18.000001922249794 localY=22.000016450881958
+iostouch: fps[home] = 59.98033431661751 (61 frames in 1.017s) frameRate=60 vsyncEnabled=true refresh=60
 iostouch: phase drag
 iostouch: touchBegin id=3 stageX=201 stageY=522.7500330209732 localX=189 localY=29.250033020973206
-iostouch: drag moved offsetY 0 -> 176.40598891500213 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
+iostouch: drag moved offsetY 0 -> 249.20217005212908 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
 iostouch: phase tab
 iostouch: touchBegin id=4 stageX=150.75 stageY=811.9999873638153 localX=50.25 localY=6.249987363815308
 iostouch: phase list
@@ -26,6 +29,7 @@ iostouch: touchBegin id=7 stageX=251.25 stageY=811.9999873638153 localX=50.25 lo
 iostouch: touchBegin id=8 stageX=32.99999941885471 stageY=177.0000037252903 localX=7.999999418854713 localY=9.000003725290298
 iostouch: touchBegin id=9 stageX=116.02050572633743 stageY=232.99999791383743 localX=7.999997913837433 localY=8.999997913837433
 iostouch: touchBegin id=10 stageX=145.0000028014183 stageY=284.0000049471855 localX=120.0000028014183 localY=32.000004947185516
+iostouch: fps[controls] = 60.098522167487694 (61 frames in 1.015s) frameRate=60 vsyncEnabled=true refresh=60
 iostouch: slider vol 0.4 -> 0.7500000175088644
 iostouch: phase done
 iostouch: PASS 24 checks

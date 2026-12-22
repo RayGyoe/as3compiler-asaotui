@@ -1106,6 +1106,23 @@
 | 库侧现状 | demo 的 Controls 自检三段嵌套闭包现在照常编译运行（模拟器与真机 tour **PASS 23 checks**） |
 | 状态 | ✅ **已修**（上游 `as3compiler/src/emit.ts`，本轮提交）；本条关闭 |
 
+### G60 —— `Multitouch.mapTouchToMouse`（AIR 3）**没有实现** ⇒ 触摸优先的框架**没有合法手段**关掉运行时映射出来的鼠标事件 —— ✅ **已修（上游，本轮提交）**
+
+> 现场是 `ui-demo/ios-touch-demo` 的 **XCUITest 真手指臂**：一次真实点击之后按钮的 `click`
+> 触发了**两次**、勾选框翻了**两次**（回到原状）。合成触摸（`Stage.dispatchTouch`）永远看不到这个
+> 缺陷 —— 它只推手指事件，没有映射出来的鼠标事件。
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 真手指一次 tap：按钮 `clicks=2`、开关 `toggles=2`、勾选框 `cbA` 翻两次回到 `false`（应为 `1` / `1` / `true`） |
+| 根因（代码事实） | SDL 自己就在做触摸→鼠标映射（`build-tools/sdl2-src/src/events/SDL_touch.c:278-283`，那些事件带 `mouseID == SDL_TOUCH_MOUSEID`），而 `vendor/window_glue.cc` 的泵把 `SDL_MOUSEBUTTONDOWN/UP` 与 `SDL_MOUSEMOTION` **原样**转给 AS3；AIR 3 的开关 `Multitouch.mapTouchToMouse`（默认 `true`，「the AIR runtime dispatches a mouse event in addition to a touch event for touch inputs」）在 `src/symbols.ts` 里**根本没有** ⇒ 库**关不掉**它 |
+| 为什么合成探针看不见 | `Stage.dispatchTouch` → `sk_touch_inject` 只入队 `SDL_FINGER*`；SDL 的映射只对**真实**手指事件发生 ⇒ demo 自检 tour 与全部门都绿 |
+| 修法（上游） | ① `src/symbols.ts` 补 `mapTouchToMouse` 静态 getter/setter；② `src/emit.ts` 生成访问器（默认 **1**，与 AIR 一致）并在 setter 里把值推给胶水；③ `src/runtime.ts` 新增 `as_touch_set_map_to_mouse`（窗口后端转发；**纯 C 另给桩**，否则非窗口 example 全红 —— 与 G57 同一个坑）；④ `vendor/window_glue.cc` 持 `g_map_touch_to_mouse`（默认 1），按 `SDL_TOUCH_MOUSEID` 过滤 **motion / down / up 三个相位**；⑤ `vendor/web_glue.cc` 补同名 seam 符号（DOM 本来就不映射，空桩） |
+| 为什么按 mouseID 过滤、而不是关掉 SDL 的 hint | 过滤点在**我们读事件的地方**，不依赖 hint 的生效时机；而且**真实鼠标的 id 是设备 id**，永远不受影响 ⇒ 桌面 hover / press / click 一字不变 |
+| 回归 | `test/unit/touch.ts` 新增 11 条不变量（默认 true、访问器往返且推胶水、两条 `as_touch_set_map_to_mouse`、三个相位都过滤、过滤不得自己翻旗、web seam）；上游全量 `node test.ts` **370/370 examples + 416/416 单元组** |
+| 库侧现状 | `UiApp.mount()` 置 `Multitouch.mapTouchToMouse = false`；钉子 `probes/widgets/pointer-touch`（新增断言 + 变异 **M8**，**8/8 caught**）。修后 XCUITest 臂 `clicks=1` / `toggles=1` / `cbA=true`，**31 项全绿** |
+| 状态 | ✅ **已修**（上游 `as3compiler`，本轮提交）；本条关闭 |
+
 ---
 
 ## 2 不是缺口：已澄清 / 已关闭

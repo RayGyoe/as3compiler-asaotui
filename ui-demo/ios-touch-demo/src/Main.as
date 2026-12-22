@@ -9,9 +9,14 @@ package iostouch {
   import flash.geom.Rectangle;
   import flash.events.Event;
   import flash.events.TouchEvent;
+  import flash.events.VsyncStateChangeAvailabilityEvent;
+  import flash.filesystem.File;
+  import flash.filesystem.FileMode;
+  import flash.filesystem.FileStream;
   import flash.system.Capabilities;
   import flash.ui.Multitouch;
   import flash.ui.MultitouchInputMode;
+  import flash.utils.getTimer;
   import flash.utils.setTimeout;
 
   // ui-demo/ios-touch-demo -- the phone test app (asaotui).
@@ -76,6 +81,20 @@ package iostouch {
     private var rows:Array = [];
     private var people:Array = [];
 
+    // Frame accounting. The pacer targets `stage.frameRate` (or the display's refresh
+    // when that is unset and vsync is on), so "is this app actually keeping up?" can
+    // only be answered by counting the frames the engine really delivered.
+    private var frames:int = 0;
+    private var refreshRate:Number = 0;
+
+    // XCUITest mode. The self-test tour injects its OWN touches through the same SDL
+    // queue a real finger travels, so a real-finger run cannot share a log with it --
+    // a marker file in Documents (written by `run-ios.cjs --xcuitest`) turns the tour
+    // OFF and the recorder ON. Nothing else changes: same app, same layout, same
+    // window; only the driver differs.
+    private var manual:Boolean = false;
+    private var touchLog:String = "";
+
     // The drag series' geometry, carried across the per-frame phases above.
     private var dragX:Number = 0;
     private var dragY:Number = 0;
@@ -108,6 +127,14 @@ package iostouch {
       stage.scaleMode = StageScaleMode.NO_SCALE;
       stage.align = StageAlign.TOP_LEFT;
 
+      // 24 fps is AIR's DEFAULT stage rate (measured here: `frameRate=24`, and both
+      // fps samples landed on 24.0) -- it is a document default, not a limit, and a
+      // phone app that keeps it looks choppy for no reason. 60 is the phone cadence;
+      // `vsyncEnabled` (already true, AIR's default) caps the pacer at the panel's own
+      // refresh, so this asks for 60 and never exceeds what the display can show.
+      // Whether the app KEEPS 60 is a different question -- see measureFps().
+      stage.frameRate = 60;
+
       var i:int = 0;
       while (i < 30) { rows.push("Row " + (i + 1)); i = i + 1; }
 
@@ -139,20 +166,182 @@ package iostouch {
 
       // The engine's own touch events are what the tour reads to measure the scale.
       stage.addEventListener(TouchEvent.TOUCH_BEGIN, onProbeTouch);
+      stage.addEventListener(Event.ENTER_FRAME, onFrame);
+      // The compiler reports the panel rate through this event (AIR has no
+      // Stage.refreshRate); `available` mirrors adl's false, `refreshRate` is ours.
+      stage.addEventListener(VsyncStateChangeAvailabilityEvent.VSYNC_STATE_CHANGE_AVAILABILITY, onVsync);
       // The layout is derived from the stage's size, so a stage that changes under a
       // running app (a rotation) has to re-lay out. The tour asserts stage == screen,
       // which is what the compiler guarantees on iOS (G57).
       stage.addEventListener(Event.RESIZE, onStageResize);
 
-      setTimeout(phaseScale, 900);
+      manual = manualMode();
+      if (manual) {
+        // A REAL-finger run: no synthetic touches at all, every TouchEvent the engine
+        // dispatches is logged with the stage point it carried, and the aim points the
+        // gestures need are written out once the layout has settled. The host pulls
+        // both back from the app container (XCUITest's launch() detaches the console,
+        // so stdout is not an evidence channel here).
+        stage.addEventListener(TouchEvent.TOUCH_BEGIN, onLogTouch);
+        stage.addEventListener(TouchEvent.TOUCH_MOVE, onLogTouch);
+        stage.addEventListener(TouchEvent.TOUCH_END, onLogTouch);
+        // The platform's own mouse events are logged too: a real finger can deliver a
+        // TouchEvent AND a mouse event for one tap (AIR's mapTouchToMouse default),
+        // and that is exactly the kind of double delivery a synthetic tour cannot see.
+        stage.addEventListener(MouseEvent.MOUSE_DOWN, onLogMouse);
+        stage.addEventListener(MouseEvent.MOUSE_UP, onLogMouse);
+        stage.addEventListener(MouseEvent.CLICK, onLogMouse);
+        logLine("manual mode: tour off, recorder on; stage " + stage.stageWidth
+                + "x" + stage.stageHeight);
+        setTimeout(writeAims, 2500);
+      } else {
+        setTimeout(phaseScale, 900);
+      }
+    }
+
+    // ---- XCUITest support ----------------------------------------------------
+
+    // The mode marker is CONTENT, not mere existence: a device copy can overwrite a
+    // file but cannot delete one, so `run-ios.cjs` writes "off" to leave manual mode
+    // and an interrupted run can never leave the app stuck in it.
+    private function manualMode():Boolean {
+      var flag:File = File.documentsDirectory.resolvePath("xcuitest-mode.txt");
+      if (!flag.exists) return false;
+      try {
+        var fs:FileStream = new FileStream();
+        fs.open(flag, FileMode.READ);
+        var txt:String = fs.readUTFBytes(fs.bytesAvailable);
+        fs.close();
+        return txt.indexOf("manual") >= 0;
+      } catch (err:Error) {
+        return false;
+      }
+    }
+
+    private function onLogTouch(e:TouchEvent):void {
+      logLine(e.type + " id=" + e.touchPointID
+              + " stage=" + e.stageX + "," + e.stageY
+              + " local=" + e.localX + "," + e.localY
+              + " primary=" + e.isPrimaryTouchPoint
+              + " | " + stateLine());
+    }
+
+    private function onLogMouse(e:MouseEvent):void {
+      logLine(e.type + " stage=" + e.stageX + "," + e.stageY
+              + " local=" + e.localX + "," + e.localY
+              + " | " + stateLine());
+    }
+
+    private function stateLine():String {
+      var sv:UiNode = app.findByKey("sv");
+      var off:String = (sv == null) ? "?" : String(ScrollViewNode(sv.desc).offsetY);
+      return "clicks=" + st.clicks + " toggles=" + st.toggles + " tab=" + st.tab
+             + " row=" + st.row + " cbA=" + st.cbA + " plan=" + st.plan
+             + " vol=" + st.vol + " svOffsetY=" + off;
+    }
+
+    // Written after the first layout: the points a gesture must land on, computed by
+    // the SAME helpers the tour aims with (a checkbox's box is not its centre, a
+    // slider's value is a fraction of its width, a switch's pill is at the left).
+    // Hardcoding them in the test would pin one device's layout.
+    private function writeAims():void {
+      var out:String = "stage " + stage.stageWidth + "x" + stage.stageHeight + "\n";
+      out = out + aimLine("btn", centerOfNode("btn"));
+      out = out + aimLine("sw", switchAim("sw"));
+      out = out + aimLine("dragFrom", centerOfNode("sv"));
+      var sv:UiNode = app.findByKey("sv");
+      if (sv != null) {
+        out = out + aimLine("dragTo", [sv.absX + sv.absW / 2, sv.absY + sv.absH / 2 - 100]);
+      } else {
+        out = out + "aim dragTo=MISSING\n";
+      }
+      out = out + aimLine("tab0", centerOfNode("tab0"));
+      out = out + aimLine("tab1", centerOfNode("tab1"));
+      out = out + aimLine("tab2", centerOfNode("tab2"));
+      out = out + aimLine("tab3", centerOfNode("tab3"));
+      out = out + aimLine("p2", centerOfNode("p2"));
+      out = out + aimLine("cbA", boxAim("cbA"));
+      out = out + aimLine("rB", boxAim("rB"));
+      out = out + aimLine("slVol", sliderAim("slVol", 0.75));
+      writeDoc("xcuitest-aims.txt", out);
+      logLine("aims written");
+    }
+
+    private function aimLine(name:String, p:Array):String {
+      if (p == null) return "aim " + name + "=MISSING\n";
+      return "aim " + name + "=" + p[0] + "," + p[1] + "\n";
+    }
+
+    private function centerOfNode(key:String):Array {
+      var n:UiNode = app.findByKey(key);
+      return n == null ? null : centerOf(n);
+    }
+
+    private function boxAim(key:String):Array {
+      var n:UiNode = app.findByKey(key);
+      return n == null ? null : boxCenter(n);
+    }
+
+    private function sliderAim(key:String, f:Number):Array {
+      var n:UiNode = app.findByKey(key);
+      return n == null ? null : sliderPoint(n, f);
+    }
+
+    private function switchAim(key:String):Array {
+      var n:UiNode = app.findByKey(key);
+      return n == null ? null : switchTrackCenter(n);
+    }
+
+    private function logLine(s:String):void {
+      touchLog = touchLog + s + "\n";
+      writeDoc("xcuitest-touch.log", touchLog);
+    }
+
+    // The app container, not the bundle: `devicectl device copy from
+    // --domain-type appDataContainer --source Documents/...` can pull this back, and
+    // File.applicationDirectory (the bundle) cannot be reached that way.
+    private function writeDoc(name:String, text:String):void {
+      var f:File = File.documentsDirectory.resolvePath(name);
+      var fs:FileStream = new FileStream();
+      fs.open(f, FileMode.WRITE);
+      fs.writeUTFBytes(text);
+      fs.close();
     }
 
     private function onStageResize(e:Event):void {
       view.invalidate(Dirty.ALL);
     }
 
+    private function onFrame(e:Event):void {
+      frames = frames + 1;
+    }
+
+    private function onVsync(e:VsyncStateChangeAvailabilityEvent):void {
+      refreshRate = e.refreshRate;
+      trace("iostouch: vsync event available=" + e.available + " refreshRate=" + e.refreshRate);
+    }
+
+    // Frames the engine actually delivered over the next second, with the pacer's own
+    // inputs beside it. A page whose widgets repaint every frame (the Controls page
+    // has a spinning ring, which marks itself for repaint on every ENTER_FRAME) pays a
+    // FULL-frame raster plus a full-frame copy into the presenter, so this is where a
+    // frame-rate shortfall shows up -- an idle page skips the present entirely.
+    private function measureFps(label:String):void {
+      var start:int = frames;
+      var t0:int = getTimer();
+      setTimeout(function ():void {
+        var dt:Number = (getTimer() - t0) / 1000.0;
+        trace("iostouch: fps[" + label + "] = " + ((frames - start) / dt)
+              + " (" + (frames - start) + " frames in " + dt + "s)"
+              + " frameRate=" + stage.frameRate
+              + " vsyncEnabled=" + stage.vsyncEnabled
+              + " refresh=" + refreshRate);
+      }, 1000);
+    }
+
     private function report():void {
       trace("iostouch: stage " + stage.stageWidth + "x" + stage.stageHeight);
+      trace("iostouch: frameRate=" + stage.frameRate + " vsyncEnabled=" + stage.vsyncEnabled);
       trace("iostouch: caps maxTouchPoints=" + Multitouch.maxTouchPoints
             + " supportsTouchEvents=" + Multitouch.supportsTouchEvents
             + " supportsGestureEvents=" + Multitouch.supportsGestureEvents
@@ -241,6 +430,7 @@ package iostouch {
     // ---- phase 2: a tap on a button is a press + a click ---------------------
     private function phaseTap():void {
       mark("tap");
+      measureFps("home");
       var before:int = st.clicks;
       var p:UiNode = app.findByKey("btn");
       expect(p != null, "the button node is missing");
@@ -419,6 +609,9 @@ package iostouch {
 
     private function phaseControlsCheck():void {
       expect(st.tab == 2, "the tap did not switch to the controls tab (still " + st.tab + ")");
+      // The Controls page carries a spinning ring, so this is the sample that pays a
+      // full-frame raster + present on EVERY frame.
+      measureFps("controls");
       var cb:UiNode = app.findByKey("cbA");
       expect(cb != null, "the checkbox is missing");
       var beforeCb:Boolean = Boolean(st.cbA);

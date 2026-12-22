@@ -1,0 +1,241 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest/iOSTouchUITests.xcodeproj -scheme iOSTouchUITests -destination "platform=iOS Simulator,id=F50F6487-71DB-4494-B7B2-236B6C191A8E" -derivedDataPath /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd "-only-testing:iOSTouchUITests/TouchTests/testRealTouches"
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'iOSTouchUITests' in project 'iOSTouchUITests' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest/iOSTouchUITests.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk -o /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache
+
+SwiftDriver iOSTouchUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name iOSTouchUITests -Onone @/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk/Developer/Library/Frameworks -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache -output-file-map /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex -sdk-module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-generated-files.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-own-target-headers.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-project-headers.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources/arm64 -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-Swift.h -working-directory /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ iOSTouchUITests (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+
+SwiftCompile normal arm64 (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    
+
+SwiftCompile normal arm64 Compiling\ Plan.swift /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest/iOSTouchUITests/Plan.swift (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+
+SwiftCompile normal arm64 /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest/iOSTouchUITests/Plan.swift (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    builtin-SwiftPerFileCompile Plan.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Plan.swift (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+
+SwiftDriver\ Compilation iOSTouchUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name iOSTouchUITests -Onone @/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk/Developer/Library/Frameworks -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache -output-file-map /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex -sdk-module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-generated-files.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-own-target-headers.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-project-headers.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources/arm64 -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-Swift.h -working-directory /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for iOSTouchUITests (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+
+SwiftDriver\ Compilation\ Requirements iOSTouchUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name iOSTouchUITests -Onone @/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk/Developer/Library/Frameworks -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache -output-file-map /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex -sdk-module-cache-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-generated-files.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-own-target-headers.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests-project-headers.hmap -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources/arm64 -Xcc -I/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests-Swift.h -working-directory /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest -experimental-emit-module-separately -disable-cmo
+
+Copy /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.swiftsourceinfo (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.swiftsourceinfo /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+Copy /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.abi.json (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.abi.json /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+ExtractAppIntentsMetadata (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.jri965/Metal.xctoolchain --module-name iOSTouchUITests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk --xcode-version 27C47 --platform-family iOS --deployment-target 16.0 --bundle-identifier com.example.iostouch.uitests --output /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app/PlugIns/iOSTouchUITests.xctest --target-triple arm64-apple-ios16.0-simulator --binary-file /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app/PlugIns/iOSTouchUITests.xctest/iOSTouchUITests --dependency-file /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests_dependency_info.dat --stringsdata-file /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.SwiftFileList --metadata-file-list /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests.DependencyMetadataFileList --static-metadata-file-list /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/iOSTouchUITests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/iOSTouchUITests.build/Debug-iphonesimulator/iOSTouchUITests.build/Objects-normal/arm64/iOSTouchUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-23 01:46:13.247 appintentsmetadataprocessor[75050:12020335] Starting App Intents metadata extraction
+2026-12-23 01:46:13.249 appintentsmetadataprocessor[75050:12020335] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CodeSign /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app/PlugIns/iOSTouchUITests.xctest (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app/PlugIns/iOSTouchUITests.xctest
+/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app/PlugIns/iOSTouchUITests.xctest: replacing existing signature
+
+CodeSign /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app (in target 'iOSTouchUITests' from project 'iOSTouchUITests')
+    cd /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/uitest
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app
+/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Products/Debug-iphonesimulator/iOSTouchUITests-Runner.app: replacing existing signature
+
+PruneExplicitPrecompiledModules /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/SDKExplicitPrecompiledModules
+
+2026-12-23 01:46:14.209834+0800 iOSTouchUITests-Runner[75054:12020460] [Default] Running tests...
+Test Suite 'Selected tests' started at 2026-12-23 01:46:14.641.
+Test Suite 'iOSTouchUITests.xctest' started at 2026-12-23 01:46:14.641.
+Test Suite 'TouchTests' started at 2026-12-23 01:46:14.641.
+Test Case '-[iOSTouchUITests.TouchTests testRealTouches]' started.
+    t =     0.00s Start Test at 2026-12-23 01:46:14.642
+    t =     0.02s Set Up
+    t =     0.03s Open com.example.iostouchapp
+    t =     0.03s     Launch com.example.iostouchapp
+    t =     0.13s         Setting up automation session
+    t =     0.62s         Wait for com.example.iostouchapp to idle
+    t =     1.84s Wait for com.example.iostouchapp to become Running Foreground
+    t =     7.85s Find the Application 'com.example.iostouchapp'
+UITEST: app frame = 402.0x874.0 bundle=com.example.iostouchapp steps=10
+    t =     7.88s Get all elements bound by index for: Descendants matching type Window
+    t =     7.89s Find the Window (Element at index 0)
+    t =     7.93s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =     7.96s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =     7.99s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =     8.03s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+UITEST: window[0] frame=(0.0,0.0,402.0,874.0) hittable=true
+    t =     8.06s Find the Window (Element at index 1)
+    t =     8.09s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =     8.13s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =     8.16s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =     8.19s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+UITEST: window[1] frame=(0.0,0.0,402.0,874.0) hittable=false
+UITEST: step1 tap (201.0,187.5)
+    t =     8.22s Tap Application 'com.example.iostouchapp'[0.50, 0.21]
+    t =     8.22s     Wait for com.example.iostouchapp to idle
+    t =     8.22s     Find the Application 'com.example.iostouchapp'
+    t =     8.24s     Check for interrupting elements affecting "iostouchapp" Application
+    t =     8.26s     Synthesize event
+    t =     8.27s         Find the Application 'com.example.iostouchapp'
+    t =     8.28s         Find the Application 'com.example.iostouchapp'
+    t =     8.30s         Find the Application 'com.example.iostouchapp'
+    t =     8.60s     Wait for com.example.iostouchapp to idle
+UITEST: step2 tap (30.0,241.5)
+    t =     9.31s Tap Application 'com.example.iostouchapp'[0.07, 0.28]
+    t =     9.31s     Wait for com.example.iostouchapp to idle
+    t =     9.32s     Find the Application 'com.example.iostouchapp'
+    t =     9.34s     Check for interrupting elements affecting "iostouchapp" Application
+    t =     9.36s     Synthesize event
+    t =     9.36s         Find the Application 'com.example.iostouchapp'
+    t =     9.37s         Find the Application 'com.example.iostouchapp'
+    t =     9.39s         Find the Application 'com.example.iostouchapp'
+    t =     9.69s     Wait for com.example.iostouchapp to idle
+UITEST: step3 drag (201.0,522.75) -> (201.0,422.75)
+    t =    10.40s Press Application 'com.example.iostouchapp'[0.50, 0.60] for 0.3 seconds, then drag to Application 'com.example.iostouchapp'[0.50, 0.48] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    10.40s     Wait for com.example.iostouchapp to idle
+    t =    10.41s     Find the Application 'com.example.iostouchapp'
+    t =    10.43s     Check for interrupting elements affecting "iostouchapp" Application
+    t =    10.45s     Synthesize event
+    t =    10.45s         Find the Application 'com.example.iostouchapp'
+    t =    10.47s         Find the Application 'com.example.iostouchapp'
+    t =    10.48s         Find the Application 'com.example.iostouchapp'
+    t =    10.49s         Find the Application 'com.example.iostouchapp'
+    t =    10.52s         Find the Application 'com.example.iostouchapp'
+    t =    11.25s     Wait for com.example.iostouchapp to idle
+UITEST: step4 tap (351.75,812.0)
+    t =    12.16s Tap Application 'com.example.iostouchapp'[0.88, 0.93]
+    t =    12.16s     Wait for com.example.iostouchapp to idle
+    t =    12.17s     Find the Application 'com.example.iostouchapp'
+    t =    12.19s     Check for interrupting elements affecting "iostouchapp" Application
+    t =    12.21s     Synthesize event
+    t =    12.21s         Find the Application 'com.example.iostouchapp'
+    t =    12.22s         Find the Application 'com.example.iostouchapp'
+    t =    12.24s         Find the Application 'com.example.iostouchapp'
+    t =    12.54s     Wait for com.example.iostouchapp to idle
+UITEST: step5 tap (201.0,326.5)
+    t =    13.25s Tap Application 'com.example.iostouchapp'[0.50, 0.37]
+    t =    13.25s     Wait for com.example.iostouchapp to idle
+    t =    13.26s     Find the Application 'com.example.iostouchapp'
+    t =    13.28s     Check for interrupting elements affecting "iostouchapp" Application
+    t =    13.29s     Synthesize event
+    t =    13.30s         Find the Application 'com.example.iostouchapp'
+    t =    13.31s         Find the Application 'com.example.iostouchapp'
+    t =    13.33s         Find the Application 'com.example.iostouchapp'
+    t =    13.64s     Wait for com.example.iostouchapp to idle
+UITEST: step6 tap (251.25,812.0)
+    t =    14.34s Tap Application 'com.example.iostouchapp'[0.62, 0.93]
+    t =    14.34s     Wait for com.example.iostouchapp to idle
+    t =    14.35s     Find the Application 'com.example.iostouchapp'
+    t =    14.37s     Check for interrupting elements affecting "iostouchapp" Application
+    t =    14.39s     Synthesize event
+    t =    14.39s         Find the Application 'com.example.iostouchapp'
+    t =    14.41s         Find the Application 'com.example.iostouchapp'
+    t =    14.43s         Find the Application 'com.example.iostouchapp'
+    t =    14.73s     Wait for com.example.iostouchapp to idle
+UITEST: step7 tap (33.0,177.0)
+    t =    15.44s Tap Application 'com.example.iostouchapp'[0.08, 0.20]
+    t =    15.44s     Wait for com.example.iostouchapp to idle
+    t =    15.45s     Find the Application 'com.example.iostouchapp'
+    t =    15.47s     Check for interrupting elements affecting "iostouchapp" Application
+    t =    15.49s     Synthesize event
+    t =    15.49s         Find the Application 'com.example.iostouchapp'
+    t =    15.51s         Find the Application 'com.example.iostouchapp'
+    t =    15.53s         Find the Application 'com.example.iostouchapp'
+    t =    15.83s     Wait for com.example.iostouchapp to idle
+UITEST: step8 tap (116.0205078125,233.0)
+    t =    16.54s Tap Application 'com.example.iostouchapp'[0.29, 0.27]
+    t =    16.54s     Wait for com.example.iostouchapp to idle
+    t =    16.55s     Find the Application 'com.example.iostouchapp'
+    t =    16.57s     Check for interrupting elements affecting "iostouchapp" Application
+    t =    16.60s     Synthesize event
+    t =    16.60s         Find the Application 'com.example.iostouchapp'
+    t =    16.61s         Find the Application 'com.example.iostouchapp'
+    t =    16.63s         Find the Application 'com.example.iostouchapp'
+    t =    16.98s     Wait for com.example.iostouchapp to idle
+UITEST: step9 tap (145.0,284.0)
+    t =    17.71s Tap Application 'com.example.iostouchapp'[0.36, 0.32]
+    t =    17.71s     Wait for com.example.iostouchapp to idle
+    t =    17.72s     Find the Application 'com.example.iostouchapp'
+    t =    17.74s     Check for interrupting elements affecting "iostouchapp" Application
+    t =    17.76s     Synthesize event
+    t =    17.76s         Find the Application 'com.example.iostouchapp'
+    t =    17.77s         Find the Application 'com.example.iostouchapp'
+    t =    17.79s         Find the Application 'com.example.iostouchapp'
+    t =    18.10s     Wait for com.example.iostouchapp to idle
+    t =    18.81s Get all elements bound by index for: Descendants matching type Window
+    t =    18.82s Find the Window (Element at index 0)
+    t =    18.87s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    18.90s Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+UITEST: step10 two-finger tap on window (402.0,874.0)
+    t =    18.93s Two finger tap Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    18.93s     Wait for com.example.iostouchapp to idle
+    t =    18.93s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    18.96s     Check for interrupting elements affecting Window
+    t =    18.99s     Synthesize event
+    t =    18.99s         Compute touch locations
+    t =    19.08s                 Computed touch locations {201, 5} and {201, 869} for visible frame {{0, 0}, {402, 874}}
+    t =    19.38s     Wait for com.example.iostouchapp to idle
+UITEST: gestures done (steps=10)
+    t =    20.30s Tear Down
+Test Case '-[iOSTouchUITests.TouchTests testRealTouches]' passed (20.616 seconds).
+Test Suite 'TouchTests' passed at 2026-12-23 01:46:35.258.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.616 (20.617) seconds
+Test Suite 'iOSTouchUITests.xctest' passed at 2026-12-23 01:46:35.258.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.616 (20.617) seconds
+Test Suite 'Selected tests' passed at 2026-12-23 01:46:35.259.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.616 (20.618) seconds
+
+Test session results, code coverage, and logs:
+	/Users/ray.lei/Documents/as3compiler-aot/asaotui/ui-demo/ios-touch-demo/build/uitest-dd/Logs/Test/Test-iOSTouchUITests-2026.12.23_01-46-12-+0800.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
+2026-12-23 01:46:35.545 xcodebuild[75042:12020150] [MT] IDETestOperationsObserverDebug: 22.247 elapsed -- Testing started completed.
+2026-12-23 01:46:35.546 xcodebuild[75042:12020150] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-23 01:46:35.546 xcodebuild[75042:12020150] [MT] IDETestOperationsObserverDebug: 22.247 sec, +22.247 sec -- end

@@ -41,6 +41,7 @@ package asaot.ui
     import flash.text.TextField;
     import flash.ui.Mouse;
     import flash.ui.MouseCursor;
+    import flash.ui.Multitouch;
     import flash.utils.Dictionary;
     import flash.utils.getTimer;
 
@@ -223,6 +224,22 @@ package asaot.ui
         public function mount(stage:Stage):void
         {
             this.stage = stage;
+            // THE RUNTIME'S TOUCH->MOUSE MAPPING IS OFF (AIR 3's
+            // Multitouch.mapTouchToMouse, default true). This library IS the touch
+            // policy: PointerRouter decides press / tap / drag / long-press from the
+            // TOUCH stream (slop, the scroller delay, a revoked drag), then synthesizes
+            // the node-level mouse events the widgets already listen for. A mapped
+            // mouse press from the runtime cannot be taken back once a widget has seen
+            // it, so leaving it on would double every tap -- measured with XCUITest on
+            // a real finger: one tap fired a button's click twice and a checkbox
+            // toggled twice, i.e. back to where it started. It would also click after a
+            // scroll drag, which the router exists to prevent.
+            //
+            // A REAL mouse is unaffected: the flag only filters the events the runtime
+            // derived from a touch, so desktop hover/press/click keep working exactly
+            // as before. An app that wants the runtime's mapping back can set the
+            // property again after mount().
+            Multitouch.mapTouchToMouse = false;
             // NOTE: the root backing is NOT attached here, so the author keeps
             // the design doc's `stage.addChild(root)` idiom explicit (call
             // attachRoot()). This also lets `mount` build + lay out the tree

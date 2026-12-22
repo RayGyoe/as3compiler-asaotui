@@ -21,6 +21,10 @@
 //                                                        becomes true by construction
 //   M7 a cancelled touch leaves the press slot set      -> the next tap is silently
 //                                                        ignored ("the window froze")
+//   M8 the kit stops turning Multitouch.mapTouchToMouse off -> a real finger delivers a
+//                                                        touch AND a mapped mouse press,
+//                                                        so every tap fires twice (the
+//                                                        XCUITest-measured double click)
 //   M6 pickAt stops asking the engine for geometry     -> the pick returns the deepest node
 //                                                        regardless of where the finger is
 //                                                        (a second rule for "under the
@@ -99,6 +103,15 @@ const MUTATIONS = [
     find: '            if (p.node != null) this.app.dispatchPointerMouse(MouseEvent.MOUSE_UP, p.node, p.x, p.y);\n            this.press = null;',
     replace: '            this.app.dispatchPointerMouse(MouseEvent.MOUSE_UP, p.node, p.x, p.y);\n            // (mutation) the press slot stays taken',
     expect: 'a tap after the cancel did not press the button',
+  },
+  {
+    id: 'M8',
+    file: 'kit/asaot/ui/UiApp.as',
+    why: 'THE RUNTIME MAPPING IS LEFT ON: every real tap then delivers a touch AND a mapped mouse press, '
+      + 'so a button clicks twice and a checkbox toggles twice (measured with XCUITest on a real finger)',
+    find: '            Multitouch.mapTouchToMouse = false;',
+    replace: '            // (mutation) the runtime keeps mapping touch to mouse',
+    expect: "left the runtime's touch->mouse mapping ON",
   },
   {
     id: 'M6',

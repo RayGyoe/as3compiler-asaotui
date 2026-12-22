@@ -37,6 +37,8 @@ node run-ios.cjs --standard      # 同上，但去掉 <requestedDisplayResolutio
 node run-ios.cjs --build-only    # 只构建（不需要宿主）
 node run-ios.cjs --keep          # 跑完不结束 app（手动接着点）
 node run-ios.cjs --timeout 60    # 等 verdict 的秒数（默认 40）
+node run-ios.cjs --device --xcuitest   # 真机：XCUITest 驱动真实 UIKit 触摸
+node run-ios.cjs --xcuitest            # 模拟器：同一条 UIKit 触摸投递链（不是人手）
 ```
 
 `--standard` 与 `--device` 可叠加（`node run-ios.cjs --device --standard`）：它把描述符里的
@@ -93,8 +95,56 @@ Contacts、点第 3 行）→ `controls`（切到 Controls、依次点 checkbox 
 
 但它**不是人手触摸**：`simctl` 与 `devicectl` 都无法在 OS 层注入触摸（那需要 XCUITest）。
 所以真机这一格验证的是「代码在真机 ABI 上跑通同一条链路」，不是「手指点上去的手感」。
-编译器侧已用 XCUITest 在真机上实测过单点 / 拖拽 / 两指（`docs/zh-cn/ios.md` §7），但那跑的是
-编译器自己的探针，不是这个应用 —— **本应用的人手触摸仍未实测**。
+人手那一格由 `--xcuitest` 负责，见下一节。
+
+## 真手指：XCUITest（`--xcuitest`）
+
+```bash
+node run-ios.cjs --device --xcuitest   # 真机：XCUITest 驱动真实 UIKit 触摸
+node run-ios.cjs --xcuitest            # 模拟器：同一条 UIKit 投递链，但不是人手
+```
+
+XCUITest 是唯一能在 OS 层注入触摸的入口。它必须由 runner 自己 `launch()`（`devicectl` 起的
+进程没有给 XCTest 的 accessibility server，`activate()` 会报 `kAXErrorServerNotFound`），代价
+是 `launch()` 断掉 console —— 所以 app 把收到的每个 `TouchEvent`（id / stage 坐标 / primary
+闩锁 / 当时的应用状态）写进自己的 Documents，宿主再用 `devicectl device copy from
+--domain-type appDataContainer` 取回判定。
+
+- **坐标不写死在测试里**：app 布局稳定后自己把**瞄准点**写进 `Documents/xcuitest-aims.txt`
+  （checkbox 的方框、slider 的比例位、switch 的胶囊都偏离中心），宿主取回后生成
+  `uitest/iOSTouchUITests/Plan.swift`（跑完恢复成提交版默认值）。硬编码坐标会把一台机器的
+  布局钉死。
+- **计划是有序的**：拖拽瞄的是 Home 页的滚动区，只有 Home 是当前页时才有意义。
+- **`xcuitest-mode.txt` 是内容标记**（`manual` / `off`）：设备拷贝能覆盖文件但删不掉，所以
+  recorder 模式必须能显式关掉，一次中断的运行不会把 app 永久留在 recorder 模式。
+- **计划不能走环境变量**：实测 xcodebuild **不会**把调用方的环境传给 UI 测试进程
+  （`IOS_TOUCH_PLAN` 到达时 `steps=0`，app 的触摸日志是空的），所以计划编译进测试包。
+
+### 这一格抓到的真缺陷（合成触摸永远看不到）
+
+真手指一次点击会同时产生 **TouchEvent** 与运行时映射出来的 **MouseEvent**（AIR 的
+`Multitouch.mapTouchToMouse`，默认 true）。kit 自己就是触摸策略（`PointerRouter` 从触摸流决定
+press / tap / drag，再合成节点级 mouse 事件），于是**一次点击触发两次**（修前实测）：
+
+| 一次 tap 之后 | 修前 | 应为 |
+|---|---|---|
+| `clicks`（按钮） | `2` | `1` |
+| `toggles`（开关） | `2` | `1` |
+| `cbA`（勾选框） | `false`（翻两次 = 回到原状） | `true` |
+
+修法分两半（2026-12-23）：
+
+- **编译器（G60）**：`Multitouch.mapTouchToMouse` 之前**根本没实现** —— SDL 自己就在做触摸→鼠标
+  映射（`src/events/SDL_touch.c`，那些事件带 `SDL_TOUCH_MOUSEID`），运行时原样转发，AIR 3 的
+  这个开关**关不掉**。现在它生效：默认 `true`（与 AIR 一致），置 `false` 时按 mouseID 过滤掉映射
+  出来的 motion / down / up，**真实鼠标不受影响**（鼠标是设备 id，不是 `SDL_TOUCH_MOUSEID`）。
+- **kit**：`UiApp.mount()` 置 `Multitouch.mapTouchToMouse = false`。钉子：
+  `probes/widgets/pointer-touch`（新增一条断言 + 变异 M8，**8/8 caught**）。
+
+修后同一条 XCUITest 臂：`clicks=1`、`toggles=1`、`cbA=true`，**31 项全绿**
+（8 次 tap 落点误差 < 0.2pt、拖拽 12 个 `touchMove` 且滚动区真的滚了、两指到达为两个 id 且
+只有一个 primary）。⚠️ 这 31 项目前是**模拟器臂**的实测（`ios-touch.xcuitest.*`）；真机臂
+（`--device --xcuitest`，证据写 `ios-touch.device.xcuitest.*`）需设备解锁后跑。
 
 ## 必须知道的三件事
 
@@ -226,3 +276,7 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 | `ios-touch.1x.png` | 不写 `high`（AIR standard 1x 光栅被 3x 放大）的对照截图 |
 | `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套；当前是 `high`）。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |
 | `ios-touch.highres.console.txt` / `ios-touch.highres.png` | **修复前**开 `high` 的对照证据（FAIL console + 近空白屏）—— G58 的现场 |
+| `uitest/` | XCUITest 工程（`iOSTouchUITests.xcodeproj` + `TouchTests.swift` + 提交版默认 `Plan.swift`）；`DEVELOPMENT_TEAM` 留空，真机臂由 `run-ios.cjs` 从 app 的 entitlements 读出后传进去 |
+| `ios-touch.xcuitest.touch.log` | **XCUITest 臂**的证据：app 自己记下的每个 `TouchEvent`（id / stage / primary / 当时状态） |
+| `ios-touch.xcuitest.aims.txt` | app 写出的瞄准点（宿主据此生成计划） |
+| `ios-touch.xcuitest.xcodebuild.log` | `xcodebuild test` 的完整输出（含 `UITEST:` 行） |
