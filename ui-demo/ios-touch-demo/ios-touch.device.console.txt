@@ -1,18 +1,24 @@
 Launched application with com.example.iostouchapp bundle identifier.
 Waiting for the application to terminate…
+as-aot: a touch device is present, but SDL2 cannot report its maximum touch-point count; Multitouch.maxTouchPoints answers 0
 iostouch: stage 402x874
 iostouch: caps maxTouchPoints=0 supportsTouchEvents=true supportsGestureEvents=false supportedGestures=null touchscreenType=finger inputMode=touchPoint
 iostouch: screen bounds=0,0,440,956 safeArea=0,62,440,860 contentsScaleFactor=3
 iostouch: env hasTouch=true hasHover=false pixelRatio=3 safeArea=62/0/34/0 appHasHover=false
-as-aot: a touch device is present, but SDL2 cannot report its maximum touch-point count; Multitouch.maxTouchPoints answers 0
-2026-12-22 20:54:15.547 iostouchapp[16068:5366061] Successfully load keyboard extensions
+2026-12-22 22:33:30.423 iostouchapp[16247:5443574] Successfully load keyboard extensions
 iostouch: phase scale
-iostouch: scale stage/window = 0.9999999842047691 (stageX 199.99999684095383 from window 200)
+iostouch: touchBegin id=90 stageX=200.00000596046448 stageY=199.99999576807022 localX=188.00000596046448 localY=34.49999576807022
+iostouch: scale stage/window = 1.0000000298023224 (stageX 200.00000596046448 from window 200)
 iostouch: phase tap
+iostouch: aim btn rect=12,165.5,378,44 center=201,187.5 scale=1.0000000298023224 bar rect=0,0,402,118
+iostouch: touchBegin id=1 stageX=200.9999918937683 stageY=187.4999880194664 localX=188.9999918937683 localY=21.9999880194664
 iostouch: tap -> clicks=2 router press=2 taps=2 lastTap=button[btn]
 iostouch: phase toggle
+iostouch: touchBegin id=2 stageX=29.99999761581421 stageY=241.50000154972076 localX=17.99999761581421 localY=22.000001549720764
 iostouch: phase drag
-iostouch: drag moved offsetY 0 -> 280.288938251126 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
+iostouch: touchBegin id=3 stageX=200.9999918937683 stageY=522.7499907016754 localX=188.9999918937683 localY=29.249990701675415
+iostouch: drag moved offsetY 0 -> 258.94415228147346 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
 iostouch: phase tab
+iostouch: touchBegin id=4 stageX=301.5000009536743 stageY=812.0000019073486 localX=100.50000095367432 localY=6.250001907348633
 iostouch: phase done
 iostouch: PASS 11 checks

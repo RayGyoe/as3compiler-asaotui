@@ -16,17 +16,20 @@
     CGImage -> CALayer.contents (docs/zh-cn/ios.md 5). There is no GPU arm to pick.
   * <requestedDisplayResolution>high</requestedDisplayResolution> -- the phone demo
     rasterises at the device's own resolution, and that is MEASURED, not assumed.
-    On the iPhone 16 Pro simulator (1206x2622 frame): WITHOUT it the window arm
-    rasterises at 1 pt = 1 px (`as_window_device_scale` returns 1.0 unless
-    ASC_DISPLAY_HIGH) and CoreAnimation magnifies the frame 3x, so the appBar title's
-    strongest edge peaks at a contrast of 78 across 6 intermediate pixels; WITH it the
-    frame is native 3x and the same edge is hard (peak 231, 0 intermediate pixels).
-    `high` used to be unusable: the presenter sized the layer from the frame's PIXEL
-    size in POINTS and never set `contentsScale`, so the host view grew and the window
-    ran away 402 -> 1206 -> 3618 -> 10854 points in three frames while every tap landed
-    on the wrong node (compiler-gaps.md G58). Fixed in the compiler and re-measured
-    here: bounds are in points, contentsScale is the raster scale, no resize fires and
-    the tour's taps land 1:1.
+    Simulator (1206x2622 frame): WITHOUT it the window arm rasterises at 1 pt = 1 px and
+    CoreAnimation magnifies the frame 3x, so the appBar title's strongest edge peaks at a
+    contrast of 78 across 6 intermediate pixels; WITH it the frame is native 3x and the same
+    edge is hard (peak 231, 0 intermediate pixels). Device (iPhone 17 Pro Max, 1320x2868
+    frame): native too -- title edges average 1.49 intermediate pixels, peak 229, the touch
+    round trip is exactly 1.0 and the tour passes 11 checks.
+    `high` used to be unusable (compiler-gaps.md G58): the presenter sized the layer from the
+    frame's PIXEL size in POINTS on the ROOT VIEW's own layer, so the window ran away
+    402 -> 1206 -> 3618 -> 10854 points in three frames and every tap landed on the wrong
+    node. Fixed in the compiler (e453999): the frame goes to a sublayer of our own with
+    explicit point geometry + contentsScale, the host view is never touched, and the raster
+    scale is recorded where the frame's pixel size is established. Under `high` the frame is
+    window-sized, so a stage smaller than the screen is scaled to fill it -- G57's right/bottom
+    bars are gone here; in the standard (1x) case they remain.
 
   The generated build manifest lands next to this file and is rewritten on every
   build -- change this descriptor instead of hand-editing it.

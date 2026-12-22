@@ -112,29 +112,40 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 ### 5. 高分辨率：编译器修好后，描述符写 `high`（原生 3x）
 
 本 demo 的 `app.xml` 写 `<requestedDisplayResolution>high</requestedDisplayResolution>`，帧按
-设备分辨率光栅（模拟器 1206×2622 px），上屏 1:1 落到设备像素。
+设备分辨率光栅，上屏 1:1 落到设备像素。
 
 这条路曾经不可用，根因在编译器（[`compiler-gaps.md`](../../compiler-gaps.md) **G58**，已修
-`3e9f42d`）：`ios_present.mm` 把帧的**像素**尺寸当 `layer.bounds` 的**点**，而呈现走的是根视图
-自己的 layer —— bounds 就是宿主视图的尺寸。实测开 `high` 时窗口被撑大 → SDL 报 3 倍大的逻辑
-尺寸 → `do_resize` 按它重建 3 倍大的 surface → 下一帧再撑大，三帧内
-**402 → 1206 → 3618 → 10854 点**，触摸坐标同时被越除越大（探针 1:1，随后的点击
-`stageX = 201/9`），tour 的 tap 落到 `appBar[bar]`、drag/tab 全成 no-op。修法：bounds 用点
-（帧像素 ÷ 光栅 scale）、`contentsScale = 该 scale`，scale 由 `window_glue.cc` 用
-`sk_window_device_scale`（`do_resize` 自己上报给 AS3 侧的口径）传给呈现器。
+`e453999`），实测定位到四处：
 
-修好后的实测（iPhone 16 Pro 模拟器）：
+1. `ios_present.mm` 把帧的**像素**尺寸当 `layer.bounds` 的**点**，而呈现走的是**根视图自己的
+   layer** —— bounds 就是宿主视图的尺寸 ⇒ 窗口被撑大 → SDL 报 3 倍大的逻辑尺寸 → `do_resize`
+   重建 3 倍大的 surface → 下一帧再撑大，三帧内 **402 → 1206 → 3618 → 10854 点**，触摸坐标同时
+   被越除越大（探针 1:1，随后的点击 `stageX = 201/9`），tour 的 tap 落到 `appBar[bar]`。
+2. 就算尺寸换算成点，**每帧写宿主视图几何**仍与 SDL 的 UIKit 布局打架 ⇒ 窗口逻辑尺寸在「注入
+   触摸的帧」与「泵出触摸的帧」之间漂移，触摸往返实测 **1.0011**。⇒ 改为**自建 sublayer**
+   （显式点几何 + `contentsScale`），绝不动宿主视图。
+3. 只靠 `contentsGravity` 不够：真机实测**底对齐**（顶部 82 pt 黑），必须显式几何。
+4. 光栅 scale 不能一刀切：帧像素 == 窗口像素时（iOS + `high`，探针答的是**窗口**像素）按窗口
+   逻辑宽换算，否则按 `pw / w`（standard：402×874 px 的舞台放进 440×956 的窗口）。一律 `pw / w`
+   在真机 high 下答 3.28，1320 px 的帧被缩进 1206 设备像素（字形边平均中间像素 2.79 vs 模拟器
+   1.64）；一律「帧像素 ÷ 窗口逻辑宽」在 standard 下答 0.914，会把 402 px 的帧拉伸铺满 440 pt。
+
+修好后的实测：
 
 | 项 | 不写 `high`（AIR standard） | 本 demo（`high`） |
 |---|---|---|
-| 帧 | 402×874 px，1x 光栅被放大 3 倍 | 1206×2622 px，原生 3x |
-| appBar 标题最强边 | 峰值对比 **78**，过渡带 **6 个中间像素** | 峰值对比 **231**，**0 个中间像素** |
+| 帧 | 1 pt = 1 px 光栅，被放大 3 倍 | 原生 3x（模拟器 1206×2622 / 真机 1320×2868） |
+| appBar 标题边 | 峰值对比 **78**、**6 个中间像素** | 模拟器峰值 **231**、**0 个**；真机平均 **1.49** 个、峰值 229 |
 | `s3d_trace resize` | 无 | 无（修前每帧发散） |
-| 触摸换算 | 1:1 | 1:1 |
-| tour | PASS 11 checks | PASS 11 checks |
+| 触摸往返 | 1.0 | 1.0（修前 1.0011） |
+| tour | PASS 11 checks | PASS 11 checks（两个宿主） |
 
 不写 `high` 仍是 AIR 的 standard 口径（1 pt = 1 px），清晰度差别是设计使然；`Screen.contentsScaleFactor`
 照旧如实答 **3**（`env pixelRatio=3`），库侧按设备像素算的东西**只在写 `high` 时与光栅自洽**。
+
+**high 下看不到 G57 的黑边。** high 的帧是**窗口尺寸**的，窗口臂按 `pw / w` 把描述符舞台铺满它
+（真机 402×874 的舞台按 3.28 铺满 440×956 的窗口），所以右/下黑边在 high 下消失；standard 口径
+下帧仍是舞台尺寸，黑边照旧（G57 仍未修）。
 
 ## 目录
 
@@ -146,5 +157,5 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 | `run-ios.cjs` | 构建（零绕路）+ 安装 + attach console + 截图 + 判定 |
 | `ios-touch.png` / `ios-touch.console.txt` | **模拟器**运行的证据（截图 + console，配套；当前是 `high`） |
 | `ios-touch.1x.png` | 不写 `high`（AIR standard 1x 光栅被 3x 放大）的对照截图 |
-| `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套）。**当前这一对仍来自 `high` 之前的 1x 运行** —— `high` 下的真机复验待设备解锁后重跑。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |
+| `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套；当前是 `high`）。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |
 | `ios-touch.highres.console.txt` / `ios-touch.highres.png` | **修复前**开 `high` 的对照证据（FAIL console + 近空白屏）—— G58 的现场 |
