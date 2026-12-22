@@ -337,9 +337,10 @@ package asaot.ui
         // always that, though:
         //
         //   * An event the ENGINE dispatched after a hit test carries the point
-        //     FOLDED INTO THE TARGET (`touch.md` 4: "窗口点 → 目标局部"), so on a
-        //     node that is not at the origin localX/localY are offset by the target's
-        //     own position. Only `stageX`/`stageY` are the real stage point.
+        //     FOLDED INTO THE TARGET (`touch.md` 4: the window point is converted to
+        //     the target's local space), so on a node that is not at the origin
+        //     localX/localY are offset by the target's own position. Only
+        //     `stageX`/`stageY` are the real stage point.
         //   * An event whose target IS the stage -- the engine's own fallback when
         //     nothing was hit, and every event a program synthesizes with
         //     `stage.dispatchEvent(new TouchEvent(...))` -- has localX/localY
