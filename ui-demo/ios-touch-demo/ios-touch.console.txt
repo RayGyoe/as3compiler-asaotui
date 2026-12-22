@@ -9,7 +9,7 @@ iostouch: phase tap
 iostouch: tap -> clicks=2 router press=2 taps=2 lastTap=button[btn]
 iostouch: phase toggle
 iostouch: phase drag
-iostouch: drag moved offsetY 0 -> 270.85617994184724 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
+iostouch: drag moved offsetY 0 -> 270.50613124736105 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
 iostouch: phase tab
 iostouch: phase done
 iostouch: PASS 11 checks

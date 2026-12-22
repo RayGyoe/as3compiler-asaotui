@@ -109,6 +109,23 @@ G54/G55/G56），`run-ios.cjs` 现在是**纯 `--air-app` + `--target ios --ios-
 x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: pct(1)`，滚动条回到右缘
 （实测 x=380..390）。kit 现有探针全部给 scrollView 写死尺寸，所以这条路径**没有回归钉**。
 
+### 5. 高分辨率没接上：现在是 1x 光栅 + 3x 放大
+
+iOS 窗口臂的帧按 **1 pt = 1 px** 光栅（`as_window_device_scale` 无 `ASC_DISPLAY_HIGH` 就
+`return 1.0`），`ios_present.mm` 又把帧像素当 `layer.bounds` 的**点**、且从不设
+`contentsScale` ⇒ 3x 屏上被 CoreAnimation 线性放大 3 倍。实测：滚动条直边（x=380pt 整数
+像素边界）在模拟器与真机上都是 **2 个中间像素 248/242**（原生 3x 在整数边界应是硬边），
+两个宿主逐像素相同。
+
+同时 `Screen.contentsScaleFactor` 仍如实答 **3**（`env pixelRatio=3`），所以**库侧按设备像素
+算的东西全错 3 倍**。
+
+写 `<requestedDisplayResolution>high</requestedDisplayResolution>` 也不是出路：帧确实变 3x，
+但上屏几何仍按点解释帧像素 ⇒ 屏幕只显示 UI 左上角约 1/3，且触摸/命中不自洽 —— tour 实测
+全红（`tap -> appBar[bar]`、`drag offsetY 0 -> 0`、`tab still 0`）。两半都是编译器侧，已登记
+[`compiler-gaps.md`](../../compiler-gaps.md) **G58**；描述符因此仍不写
+`requestedDisplayResolution`，对照证据见 `ios-touch.highres.console.txt` / `ios-touch.highres.png`。
+
 ## 目录
 
 | 文件 | 作用 |
@@ -119,3 +136,4 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 | `run-ios.cjs` | 构建（零绕路）+ 安装 + attach console + 截图 + 判定 |
 | `ios-touch.png` / `ios-touch.console.txt` | **模拟器**运行的证据（截图 + console，配套） |
 | `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套）。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |
+| `ios-touch.highres.console.txt` / `ios-touch.highres.png` | **开 `requestedDisplayResolution=high` 的对照证据**（FAIL console + 近空白屏）—— G58 |

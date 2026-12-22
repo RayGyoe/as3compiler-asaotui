@@ -1,0 +1,15 @@
+iostouch: stage 402x874
+as-aot: a touch device is present, but SDL2 cannot report its maximum touch-point count; Multitouch.maxTouchPoints answers 0
+iostouch: caps maxTouchPoints=0 supportsTouchEvents=true supportsGestureEvents=false supportedGestures=null touchscreenType=finger inputMode=touchPoint
+iostouch: screen bounds=0,0,402,874 safeArea=0,62,402,778 contentsScaleFactor=3
+iostouch: env hasTouch=true hasHover=false pixelRatio=3 safeArea=62/0/34/0 appHasHover=false
+iostouch: phase scale
+iostouch: scale stage/window = 1.0000000141561032 (stageX 200.00000283122063 from window 200)
+iostouch: phase tap
+iostouch: tap -> clicks=1 router press=2 taps=2 lastTap=appBar[bar]
+iostouch: phase toggle
+iostouch: phase drag
+iostouch: drag moved offsetY 0 -> 0 (maxOffsetY=821.5 router dragStarts=0 dragMoves=0 dragEnds=0)
+iostouch: phase tab
+iostouch: phase done
+iostouch: FAIL the tap did not click the button (1); the tap did not flip the switch (0); the drag did not scroll the viewport (offsetY stayed 0); the tap did not switch tabs (still 0); 

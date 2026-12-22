@@ -1072,6 +1072,21 @@
 | 证据 | `ui-demo/ios-touch-demo/ios-touch.device.png`（真机，含黑边）、`ios-touch.device.console.txt`（`screen bounds=0,0,440,956` / `stage 402x874` / `scale … = 0.9999999842047691`）、`ios-touch.png`（模拟器，无黑边） |
 | 状态 | ⚠️ **已实测，未修**（编译器侧）；本条只登记，不改 `as3compiler/` |
 
+### G58 —— iOS 窗口臂**高分辨率没接上**：默认 1x 光栅被 CoreAnimation 放大 3 倍（模糊），而 `Screen.contentsScaleFactor` 仍答 3；开 `high` 则**上屏几何与触摸/命中都不自洽** —— ⚠️ **已实测，未修**
+
+> 与 G57 同一处现场（`ui-demo/ios-touch-demo`），但**不是同一件事**：G57 是舞台尺寸，G58 是光栅分辨率与 scale 口径。两件都因为新接的真机截屏通道才第一次看得见。
+
+| 项 | 内容 |
+|---|---|
+| 现象（默认，无 `high`） | 帧按 **1 pt = 1 px** 光栅（402×874 px），`ios_present.mm` 把帧像素当 `layer.bounds` 的**点**、且**从不设 `contentsScale`**（默认 1.0）⇒ 3x 屏上被 CoreAnimation 线性放大 3 倍 ⇒ 模糊。实测：滚动条直边（x=380pt 整数像素边界）在**两个宿主**上都是 **2 个中间像素 `248/242`** —— 原生 3x 在整数边界应是硬边；设备与模拟器逐像素相同 |
+| 现象（开 `high`） | `ASC_DISPLAY_HIGH=1` 生效（`sk_window_probe_scale` 用隐藏窗口查 `SDL_GetWindowSizeInPixels`），帧变 3x；但 `layer.bounds = (0,0,w,h)` 仍按**点**解释帧像素 ⇒ 层比屏幕大 3 倍，屏幕只显示 UI 左上角约 1/3（模拟器截图整屏近空白）。触摸/命中同时不自洽：tour 实测 **FAIL** —— `tap -> clicks=1 router press=2 taps=2 lastTap=appBar[bar]`、`drag offsetY 0 -> 0`、`tab still 0` |
+| 「缩放不对」的具体冲突 | `sk_screen_scale()` 走 `ios_screen_scale()` = `UIScreen.scale` = **3**，如实答给 AS3（`env pixelRatio=3`），但光栅是 1 px/pt ⇒ **库侧按设备像素算的东西全错 3 倍**（hairline、对齐、`1÷pixelRatio` 之类）。库侧无法自洽：要么光栅跟上 scale，要么别把 scale 当光栅分辨率报 |
+| 根因 | ① `as_window_device_scale()`（`src/runtime.ts`）没有 `ASC_DISPLAY_HIGH` 就 `return 1.0`（AIR「standard」分辨率语义），而 **iOS 上没有 RESIZE 事件来纠正**（实测 `ASC_S3D_TRACE=1` 全程无 `s3d_trace resize` 行，帧尺寸从不变）；② `ios_present.mm` 缺 `layer.contentsScale`（或 bounds 用点 = px ÷ scale），于是「帧像素 = 点」这个假设**只在 1x 下成立** |
+| 建议修法（编译器侧） | 帧按 `pw×ph` 光栅时，`ios_present.mm` 设 `layer.contentsScale = scale`（bounds 用点 `w/scale, h/scale`），保持 stage(0,0) ↔ 屏幕左上 1:1；并确认触摸换算与命中测试在 `stage_scale=3` 下仍按**点**（现在开 high 就错位）。默认路径要么也按 `UIScreen.scale` 光栅，要么明确「standard = 1x」并让 `Screen.contentsScaleFactor` 与光栅口径一致 |
+| 库侧现状 | **无法靠描述符绕过**：实测开 `high` 会让本 demo 的 tour 全红。`app.xml` 与 README 已写明实测结论（描述符仍不写 `requestedDisplayResolution`） |
+| 证据 | `ui-demo/ios-touch-demo/ios-touch.png` / `ios-touch.device.png`（1x 被放大，直边 2 个中间像素）、`ios-touch.highres.console.txt` + `ios-touch.highres.png`（开 `high` 的 FAIL console 与近空白屏） |
+| 状态 | ⚠️ **已实测，未修**（编译器侧）；本条只登记，不改 `as3compiler/` |
+
 ---
 
 ## 2 不是缺口：已澄清 / 已关闭
