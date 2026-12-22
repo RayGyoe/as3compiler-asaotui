@@ -1449,6 +1449,13 @@ kit 侧不再动；本节的数据就是那一轮的基线。
 node tools/gates.cjs          # 86 门（最新本机全量 temp/gates-g47.log，493 s；85/86，唯一红 widgets/pointer 为 HEAD 预存环境性失败，四向 A/B 证非本轮所致）
 ```
 
+> 第五十七轮（2026-12-22）**手机测试应用 `ui-demo/ios-touch-demo` + 关闭 G5（平台触摸输入）**。编译器侧 iOS 目标（阶段四百八十八）与触摸立项 M1/M3（四百八十三/四百八十五）落地后，库侧的移动端地基第一次有了**真平台输入**可测——此前 `pointer-touch`/`touch-scroll` 两个探针的**自述**就是「验证的是路由/按压/滚动语义，不是平台输入，真触摸仍等 G5」。
+>    ① **新增 `ui-demo/ios-touch-demo`**（独立应用，**不是**把 `air-gallery` 搬上手机：后者是 1000×700 桌面文档站、53 页、121 处 hover，清单指向 macOS 归档，会被 `applyIosBaseArm` 拒收）。测四件事：编译器真实触摸链路、`MobileEnv` 平台事实、手机骨架 `appBar`+`navStack`+`tabBar`、手指拖动滚动（延迟/slop/1:1/惯性/回弹）。**模拟器（iPhone 16 Pro）与真机（iPhone 17 Pro Max）均 `PASS 11 checks`**；`run-ios.cjs` 自己 attach console（编译器窗口臂是 detached 启动且无文本视图）。
+>    ② **新增 `kit/asaot/ui/MobileEnv.as`**：`hasTouch=true`（shell **声明**，不是读 `Capabilities.touchscreenType`——它在本运行时是硬编码 `"none"`）、`hasHover=false`、`safeArea`/`pixelRatio` 为**构造参数、默认 0/1**（iOS 窗口臂未桥接真值 ⇒ **如实答 0，不硬编现代 iPhone 的 (47,0,34,0)**：那会在无刘海设备上凭空多出内边距且静默）。
+>    ③ **本轮最大发现——`PointerRouter` 坐标口径缺陷（库侧，已修）**：`acquire()` 一直读 `e.localX/localY`，而 `TouchScrollable` 契约是 **root（stage）坐标**。探针合成的事件 `target` 恒为 stage，`localX` 恰好就是 root，所以桌面全绿；**真平台命中对象后 `localX` 是目标局部坐标**，只有 `stageX/stageY` 是舞台点 ⇒ 真机上点按钮中心 pick 不到节点、四个交互断言全挂。改为按 `e.target` 区分（target 是 stage → `localX`，否则 → `stageX`），两条路径都得 root。**回归 `pointer-touch` 30/30、`touch-scroll` 26/26 全绿**（合成事件走 `target==stage` 回退路径）。
+>    ④ **G5 关闭**（编译器 M1/M3 + 本轮端到端）；**新登记 G52/G53/G54**：`applyIosWindowedArm` 覆盖 `cfg.sources` 丢掉 `--air-app` 注入的 `skia_text_glue.cc`（`ASC_HAVE_TEXT` 留着 ⇒ 链接期一串 `_sk_textlayout_*` undefined）、不清洗 `cfg.defines` 致 `ASC_HAVE_CURL` 留存（iOS 无 curl 树 ⇒ 编译期 `'curl/curl.h' file not found`，触发源是 kit 的 `ImageWidget.as`，本 app 一个网络调用都没写）、未把 `safeAreaLayoutGuide`/backing scale 桥接给 AS3。**前两条让任何画文字的 iOS 窗口臂构建都失败**，故 `run-ios.cjs` 带两个**绕路**（预编译 text glue 成 `.a` 放进 skiaOut；`--cflag -UASC_HAVE_CURL` —— 链接步骤不含 `cfg.cFlags`，所以只能靠 `-U`）——**绕路不是修**，其中一个往共享依赖树放了带 `-asaotui-workaround` 标记的文件，编译器修好后 `rm` 即可。
+>    ⑤ **如实记录**：`scale` 是**测出来的**（注入探测触摸读回引擎算出的 `stageX`）——模拟器 1.0、真机 0.914（窗口 440 vs stage 402），硬编必错。真机上**人手触摸仍未实测**：`simctl`/`devicectl` 都不能在 OS 层注入触摸（需 XCUITest），`devicectl` 也无截图通道。`Multitouch.inputMode` 必须显式设 `TOUCH_POINT`（AIR 默认 `gesture` 模式本后端不派发任何东西）。手势仍不做。
+
 > 第五十六轮（2026-11-15）**G46–G51 绕行清理 + G47 编译器根治**（用户指出 `compiler-gaps.md` 的 G46–G51 已修，要求检查并修正库侧妥协/绕行；范围选「全部」，G47 追查中坐实为编译器缺陷、用户授权根治）。改用 **live 编译器 `6c1e6cf`**（阶段四百三十二，v0.4.408，含 G46–G51 修复），弃用 pinned `f3edb3a`。
 >    **G48**：`PaintKit.applyInk` 双通道→**单通道**（`textColor` 已覆盖全段 run，删第二通道 `formatFor`+`setTextFormat`）；ink-guard PASS、mutation-ink-guard 8/8、theme 75/0。
 >    **G46**：`HymnAudio` 删 `IMAGE_CAP=56` 封顶与守卫，注册表按需增长；hymn tour `regs=3/4` 无封顶。

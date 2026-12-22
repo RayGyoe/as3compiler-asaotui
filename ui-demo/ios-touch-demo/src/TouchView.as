@@ -1,0 +1,103 @@
+package iostouch {
+  import asaot.ui.*;
+  import asaot.ui.style.*;
+
+  // The phone skeleton: appBar on top, a navStack of pages in the middle, a tabBar
+  // at the bottom -- the three pieces MOBILE.md C1/C2/C3 landed, which no desktop
+  // demo composes together because a desktop window has no back stack.
+  //
+  // The bar's `safeArea: "top"` is what a real phone needs (the notch), and with
+  // MobileEnv's honest zeros it folds to nothing: the row starts at the top exactly
+  // as it should when the platform has told us about no inset. When the compiler
+  // bridges the real insets, the same opt starts padding -- no change here.
+  public class TouchView extends View {
+    private var host:Main;
+
+    private static const ROOT:StyleRefinement = StyleRefinement.from({
+      flexDirection: "column", size: [402, 874],
+      background: 0xF5F5F7, text: { fontSize: 14, color: 0x111827 }
+    });
+    private static const PAGE:StyleRefinement = StyleRefinement.from({
+      flexDirection: "column", flexGrow: 1, padding: 12, gap: 10,
+      background: 0xFFFFFF
+    });
+    private static const BTN:StyleRefinement = StyleRefinement.from({
+      size: [pct(1), 44], background: 0x2563EB, borderRadius: 10
+    });
+    private static const SW:StyleRefinement = StyleRefinement.from({
+      size: [pct(1), 44], background: 0xE5E7EB, borderRadius: 10
+    });
+    private static const SV:StyleRefinement = StyleRefinement.from({
+      flexGrow: 1, background: 0xF9FAFB, borderRadius: 10
+    });
+    private static const ROW:StyleRefinement = StyleRefinement.from({
+      size: [pct(1), 44], background: 0xFFFFFF, borderBottom: 1, borderColor: 0xE5E7EB
+    });
+    private static const STATUS:StyleRefinement = StyleRefinement.from({
+      size: [pct(1), auto()], padding: [8, 6], background: 0xEEF2FF, borderRadius: 8,
+      text: { fontSize: 12, color: 0x3730A3 }
+    });
+
+    public function TouchView(host:Main) {
+      super();
+      this.host = host;
+    }
+
+    override public function render():Node {
+      var st:Object = host.state;
+
+      var rowNodes:Array = [];
+      var data:Array = host.rowsData;
+      var i:int = 0;
+      while (i < data.length) {
+        // A key per row, so the reconciler keeps node identity across a scroll and
+        // a re-render (the tour reads row0's position after a drag).
+        rowNodes.push(text(String(data[i]), {
+          key: "row" + i, style: ROW }));
+        i = i + 1;
+      }
+
+      var home:Node = column({ key: "home", style: PAGE }, [
+        text("phase: " + st.phase + (st.verdict == "" ? "" : ("  |  " + st.verdict)), {
+          key: "status", style: STATUS }),
+        button({
+          key: "btn", label: "Tap me (" + st.clicks + ")", style: BTN,
+          onClick: function ():void { host.bump("click"); }
+        }),
+        toggle("Switch (" + st.toggles + ")", {
+          key: "sw", style: SW,
+          onChange: function (v:Boolean):void { host.bump("toggle"); }
+        }),
+        scrollView({ key: "sv", style: SV }, rowNodes)
+      ]);
+
+      var detail:Node = column({ key: "detail", style: PAGE }, [
+        text("Detail page", { key: "dtitle", style: StyleRefinement.from({
+          text: { fontSize: 20, fontWeight: "bold" } }) }),
+        text("A second page of the nav stack. Hidden pages stay mounted, so the "
+          + "scroller on the first page keeps its offset while this one is shown.", {
+          key: "dbody", style: StyleRefinement.from({
+            size: [pct(1), auto()], text: { fontSize: 14, color: 0x4B5563 } }) })
+      ]);
+
+      return column({ key: "root", style: ROOT }, [
+        appBar({ key: "bar", safeArea: "top", title: "asaot.ui touch" }),
+        // The stack needs a size OF ITS OWN (NavStackNode's header says so, and the
+        // navstack probe passes an explicit one): a page is an absolute inset-0
+        // wrapper, so a stack with no height collapses every page to zero and the
+        // bar below slides up over them. 762 = 874 - the app bar (56) - the tab bar
+        // (56), both at their default barHeight with a zero safe-area fold.
+        navStack([home, detail], { key: "nav", activeIndex: st.tab,
+          style: StyleRefinement.from({ size: [pct(1), 762] }) }),
+        tabBar({
+          key: "tabs", selectedIndex: st.tab,
+          items: [
+            { key: "tab0", label: "Home" },
+            { key: "tab1", label: "Detail" }
+          ],
+          onSelect: function (idx:int):void { host.setTab(idx); }
+        })
+      ]);
+    }
+  }
+}

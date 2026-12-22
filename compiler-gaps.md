@@ -113,14 +113,16 @@
 | 状态 | **已实测** |
 | 证据落盘 | [`layout-check/README.md`](layout-check/README.md) §dogfooding 2 |
 
-### G5 —— 窗口后端**不产生触摸事件**（`TouchEvent` 有类、无输入源）
+### G5 —— 窗口后端**不产生触摸事件**（`TouchEvent` 有类、无输入源）—— ✅ **已关闭（编译器阶段四百八十三~四百八十五 + `ui-demo/ios-touch-demo` 端到端实测）**
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `flash.events.TouchEvent` 的类形状是完整的（`emit.ts:12047` 起，含 `TouchEvent_new`/`createTouchEvent` 等），但窗口后端**不转发触摸输入** ⇒ 拿不到触摸事件 |
 | 判定 | **后端缺口**（AIR 在触屏设备上有触摸输入；我们的桌面后端未接输入源）。**AIR 桌面端的确切行为——未实测** |
 | 对 UI 库的影响 | UI 库「**不做手势识别**」这条设计决定的部分原因即在此（见主文档「明确不做」） |
-| 状态 | 代码事实（后端不产生）；AIR 桌面行为**待实测**。**库侧已不再是空的**（2026-10-31，MOBILE.md M0 + M1 前半）：`PointerRouter` + 合成 mouse 兼容层 + `UiApp.pickAt`，再加上 `TouchScrollable`（1:1 拖拽、轴锁、惯性），各有门：`probes/widgets/pointer-touch`（30 checks，变异 **7/7**）与 `probes/widgets/touch-scroll`（26 checks，变异 **9/9**）；它们验证的是**路由、按压与滚动语义**，不是平台输入——真触摸仍等这一条 |
+| 状态 | ✅ **已关闭**。上游：阶段四百八十三（M1，native `SDL_FINGER*` → `TouchEvent`）与四百八十五（M3，web DOM touch）已把输入源接上。库侧：本条原先记的「`PointerRouter` + 合成 mouse 兼容层 + `TouchScrollable`，验证的是路由/按压/滚动语义、**不是平台输入**」仍是实话（`probes/widgets/pointer-touch` 30 checks / `touch-scroll` 26 checks 走的都是合成事件），但**平台输入这一半现在有了端到端证据**：`ui-demo/ios-touch-demo` 在 **iOS 模拟器与真机 iPhone 17 Pro Max 上均 `PASS 11 checks`** —— 触摸走 `Stage.dispatchTouch` → `sk_touch_inject` → **真实 SDL 队列** → 引擎命中测试 → `TouchEvent` → kit 的 `PointerRouter` → `TouchScrollable`，按压/点击/开关/拖拽滚动（含惯性）/tab 切换全部走通 |
+| 关闭时顺带修掉的库缺陷 | **PointerRouter 的坐标口径**（本轮，asaotui 侧）：`acquire()` 一直读 `e.localX/localY`，而 `TouchScrollable` 的契约是 **root（stage）坐标**。探针合成的事件 `target` 恒为 stage，`localX` 恰好就是 root；**真平台命中对象后 `localX` 是目标局部坐标**，只有 `stageX/stageY` 是舞台点。实测：真机上点按钮中心 pick 不到任何节点、四个交互断言全挂（而桌面探针全绿）。改为按 `e.target` 区分（target 是 stage → `localX`；否则 → `stageX`），两条路径都得 root。回归：`pointer-touch` **30/30**、`touch-scroll` **26/26** 全绿（合成事件走 `target==stage` 回退路径） |
+| 仍不做 | 本条关闭的是「**平台输入**」，不是手势识别：`supportsGestureEvents` 恒 `false`、`supportedGestures` 答 `null`、手势三类只有类形状（见 `docs/zh-cn/touch.md` §7）。真机上的**人手触摸**仍未实测——`simctl`/`devicectl` 都不能在 OS 层注入触摸（需 XCUITest），本 demo 注入的是真实 SDL 队列里的合成手指事件 |
 
 ### G6 —— `--target wasm` + C++ 源**直接 throw**
 
@@ -987,6 +989,44 @@
 | 建议（上游） | 实现 `copyPixels` 的 alpha 遮罩与 `mergeAlpha` 语义（AIR 有）；属遗留欠账，立项须先补 `adl` 实测 |
 | 状态（阶段四百三十二已修） | ✅ **adl 实测 + 上游已修**：探针 `temp/copyprobe/` 锁定 AIR 语义——alpha 调制 `modA = maskA==255 ? srcA : (srcA*maskA)>>8`（m255 特例，44 点扫描全匹配）；`mergeAlpha=false` 直拷 RGB + 调制 alpha 替换、alpha=0 整像素清零；`mergeAlpha=true` 调制后 source-over。`BitmapData_copyPixels` 实现三参数（含 `alphaPoint` 偏移采样、越界读透明）。**false 路径 12 例+扫描逐像素 IDENTICAL**；**true 路径 64 例 ±1 取整容差**（AIR 内部 premul 取整极精细，视觉不可察，如实记录）。示例 `examples/copypixels-alpha.as`；钉 `unit: render/CopyPixelsAlpha`（8 条） |
 
+
+---
+
+### G52 —— `--target ios --ios-window` **覆盖 `cfg.sources`，把 `--air-app` 注入的 `vendor/skia_text_glue.cc` 丢了**（`ASC_HAVE_TEXT` 却留在 defines 里）⇒ 任何画文字的 iOS 窗口臂构建链接失败
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `applyIosWindowedArm`（`src/ios.ts:103` 起）无条件执行 `cfg.sources = [skia_glue.cc, window_glue.cc, ios_present.mm]`，而 `src/index.ts:1153` 在此之前刚把 `vendor/skia_text_glue.cc` push 进 `cfg.sources`（因为程序用了 `flash.text`）并加上 `ASC_HAVE_TEXT`。源丢了、define 留着 ⇒ 生成的 C 引用 `_sk_textlayout_*`，链接期报一串 undefined symbol |
+| 实证 | `ui-demo/ios-touch-demo`（纯 asaotui 库，kit 大量用 `text()`）首次构建：`ld: symbol(s) not found: _sk_textlayout_new_paragraph / _sk_textlayout_paint / _sk_textlayout_rects_for_range …`，全部来自 `o0-IosTouchApp.c.o` |
+| 影响 | **任何画文字的 iOS 窗口臂 app 都构建不出来**——而 `asaotui` 没有一个页面不画文字。`examples/ios`（阶段四百八十八的探针）没撞到，只因为它不画字 |
+| 库侧绕路（已实装） | `ui-demo/ios-touch-demo/run-ios.cjs` 用同一 triple/defines 预编译 `skia_text_glue.cc`，做成 `libastextglue-asaotui-workaround.a` 放进 `build-tools/skia-src/out/ios-arm64{,-sim}/` —— `applyIosWindowedArm` 会枚举该目录**所有** `.a` 进链接行，名字又排在 `libskparagraph.a` 之前（静态库顺序刚好正确）。**这是绕路，不是修**：它往共享依赖树里放了一个文件，故文件名带 `-asaotui-workaround` 标记，编译器修好后 `rm` 掉即可 |
+| 建议（上游） | `applyIosWindowedArm` 保留 `cfg.sources` 里已存在的 `skia_text_glue.cc`（或与 `ASC_HAVE_TEXT` 同口径：有 define 就必须有源）。属**工具链缺口**，不涉 AIR 语义 |
+| 状态 | **已实测**（模拟器 + 真机均复现；绕路后两者均 `PASS 11 checks`） |
+| 证据落盘 | `ui-demo/ios-touch-demo/README.md`、`ios-touch.console.txt` |
+
+### G53 —— `--target ios --ios-window` **不清洗 `cfg.defines`**，`ASC_HAVE_CURL=1` 留存 ⇒ iOS 无 curl 树，编译期就失败
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `applyIosWindowedArm` 覆盖了 `sources` / `objects` / `includePaths` / `linkPaths` / `linkLibs` / `frameworks`，**唯独没动 `cfg.defines`**。`--air-app` 的 `detectNetworking`（`src/air-app.ts`）只要在编译面里扫到 `URLRequest` 或 `air.net.WebSocket` 就加 `ASC_HAVE_CURL=1` + curl include/lib —— 而 iOS **没有** curl 树：`vendor/curl/lib` 只有 `macos-arm64` / `windows-x64` / `windows-x86`，iOS SDK 也不带 libcurl |
+| 实证 | `ui-demo/ios-touch-demo` 构建：`fatal error: 'curl/curl.h' file not found`（生成的 C 在 `#if defined(ASC_HAVE_CURL)` 里无条件 include）；补上 include 后链接期报 `_curl_global_init / _curl_share_init / _curl_slist_append …` undefined。触发源是 kit 的 `ImageWidget.as`（`flash.net.URLRequest`），**本 app 一个网络调用都没写** |
+| 影响 | 只要编译面里有任何 `URLRequest`（asaotui 的 `ImageWidget` 就是），iOS 窗口臂就构建不出来。注意 `applyIosBaseArm`（非窗口形态）**已经**做了链接集清洗并报明丢弃项，窗口臂漏了同一件事 |
+| 库侧绕路（已实装） | `run-ios.cjs` 传 `--cflag -UASC_HAVE_CURL`。`cfg.cFlags` 落在**每个编译步骤的 `defineArgs` 之后**（`buildIosSteps`），而生成的 C 把整个 curl 后端包在 `#if defined(ASC_HAVE_CURL)` 里 ⇒ 取消定义后走「无后端」诚实路径（`as_job_run` 报 `AS_JOB_ERR_UNSUPPORTED`，不静默假装成功）。**链接步骤不含 `cfg.cFlags`**，所以这只能靠 `-U`，补 `-L`/`-l` 是无效的 |
+| 建议（上游） | iOS 窗口臂与 `applyIosBaseArm` 同口径清洗 `cfg.defines` 中的 `ASC_HAVE_CURL`（并**报明**丢弃）；若将来真要 iOS 网络，应先补 iOS curl 树再保留该 define。属**工具链缺口** |
+| 状态 | **已实测**（编译期 + 链接期两道都复现；绕路后模拟器与真机均 `PASS 11 checks`） |
+| 证据落盘 | `ui-demo/ios-touch-demo/README.md`、`ios-touch.console.txt` |
+
+### G54 —— iOS 窗口臂**没有把安全区 insets（与 pixelRatio）桥接给 AS3** ⇒ `MobileEnv` 只能如实答 0，页面会画进刘海/状态栏
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `vendor/ios_entry.mm:139` 确实取了 `vc.view.safeAreaLayoutGuide`，但**只用于 UIKit 文本宿主自己的日志视图约束**（`#else` 分支，非窗口臂）。窗口臂走 SDL，AS3 侧没有任何通道能读到 insets；`pixelRatio` 同理（`window_glue.cc` 只有 macOS 的 `backingScaleFactor`，iOS 走 SDL 查询，AS3 看不见） |
+| 实证 | `ui-demo/ios-touch-demo` 在真机 iPhone 17 Pro Max 上报 `env … safeArea=0/0/0/0`，截图里 appBar 标题贴在状态栏区域——`appBar({ safeArea: "top" })` 这个 opt **写了但不生效**，因为没人告诉它 inset 是多少 |
+| 影响 | **手机 app 的第一道坎**：`Env.safeArea` 是 kit 唯一的平台事实入口（`Env.as` 的设计就是「平台事实一个接口、一个消费点」），答 0 意味着 `safeArea: true` 的容器不做任何避让。`MobileEnv` 因此只能**如实答 0**——硬编一个现代 iPhone 的 `(47,0,34,0)` 会在没有刘海的设备上凭空多出内边距，且**静默** |
+| 库侧现状（不是绕路，是诚实） | `kit/asaot/ui/MobileEnv.as` 把 `safeArea`/`pixelRatio` 做成**构造参数、默认 0/1**，并在文件头写明「没人数过就答 0，不猜」。`appBar`/`tabBar` 的 `safeArea` opt 已经接好，编译器一旦桥接真值就自动生效，**库侧零改动** |
+| 建议（上游） | `ios_present.mm` 把 `safeAreaLayoutGuide` 的四边 insets（换算成逻辑点）与 backing scale 暴露给运行时（与 `Capabilities.screenDPI`/`touchscreenType` 同级的平台查询），供 `Env` 消费。属**增强/工具链**（AIR 在 iOS 上由平台视图自动避让，本项目自绘 ⇒ 必须自己拿） |
+| 状态 | **已实测**（真机截图可见标题进状态栏；`MobileEnv` 的 0 是有意为之，不是缺陷） |
+| 证据落盘 | `kit/asaot/ui/MobileEnv.as` 文件头、`ui-demo/ios-touch-demo/ios-touch.png`、`README.md` |
 
 ---
 

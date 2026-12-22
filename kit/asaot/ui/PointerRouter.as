@@ -329,17 +329,46 @@ package asaot.ui
 
         // ---- helpers -------------------------------------------------------
 
+        // WHICH COORDINATE IS THE ROOT ONE -- and why the answer depends on the target.
+        //
+        // Every consumer of a Pointer (the press slop, pickAt, TouchScrollable's
+        // 1:1 drag) is defined in ROOT (stage) space -- TouchScrollable's header says
+        // so, and the router has no transforms of its own. `localX`/`localY` is not
+        // always that, though:
+        //
+        //   * An event the ENGINE dispatched after a hit test carries the point
+        //     FOLDED INTO THE TARGET (`touch.md` 4: "窗口点 → 目标局部"), so on a
+        //     node that is not at the origin localX/localY are offset by the target's
+        //     own position. Only `stageX`/`stageY` are the real stage point.
+        //   * An event whose target IS the stage -- the engine's own fallback when
+        //     nothing was hit, and every event a program synthesizes with
+        //     `stage.dispatchEvent(new TouchEvent(...))` -- has localX/localY
+        //     measured against the stage, which IS root space.
+        //
+        // Reading localX unconditionally made every touch on a real platform land
+        // somewhere else: measured on the iOS simulator, a tap at the centre of a
+        // button picked nothing and the press/toggle/drag/tab assertions all failed,
+        // while the same tour passed on the desktop probes (whose events are
+        // synthesized, so their target is the stage). Hence the target test.
+        //
+        // `stageX` cannot be the only source: it is a DERIVED getter over a private
+        // slot that only the dispatcher writes, so a synthesized event answers 0.0
+        // (or NaN) for it -- which is exactly why the probes could never have
+        // supplied it and why the fallback to localX is not optional.
         private function acquire(e:TouchEvent):Pointer
         {
+            var onStage:Boolean = (e.target == null || e.target == this.app.stage);
+            var x:Number = onStage ? e.localX : e.stageX;
+            var y:Number = onStage ? e.localY : e.stageY;
             var p:Pointer = this.pointers[e.touchPointID] as Pointer;
             if (p == null)
             {
-                p = new Pointer(e.touchPointID, e.localX, e.localY, e.isPrimaryTouchPoint, e.pressure);
+                p = new Pointer(e.touchPointID, x, y, e.isPrimaryTouchPoint, e.pressure);
                 this.pointers[e.touchPointID] = p;
                 return p;
             }
-            p.x = e.localX;
-            p.y = e.localY;
+            p.x = x;
+            p.y = y;
             return p;
         }
 

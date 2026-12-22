@@ -125,6 +125,9 @@ aot-icudtl.dat
 /ui-demo/_jtest/
 /measurements/build/
 /u1-prototype/build/
+# ios-touch-demo 的 build/ 整个是生成物（生成的 C、.app、.bin、.o、*.build.json）。
+# 根下的 ios-touch.png / ios-touch.console.txt 是**证据**，不在这一行里，故意入库。
+/ui-demo/ios-touch-demo/build/
 
 # --- §6 第三方检出（取回命令见 README「克隆后的准备」） --------------------
 /gpui-src/

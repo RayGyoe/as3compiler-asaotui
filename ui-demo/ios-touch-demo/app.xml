@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AIR application descriptor for the asaot.ui phone test app (ui-demo/ios-touch-demo).
+
+  WHY THESE VALUES
+  ----------------
+  * <width>/<height> 402x874 -- the iPhone 16 Pro's LOGICAL size, which is what the
+    simulator this app is developed against reports. The stage is the app's own
+    coordinate space; the window is the device screen (measured: a 300x200 stage in
+    examples/ios sits in a 402x874 window, hence stage/window = 0.746). A different
+    device scales the stage rather than reflowing it, because the tour is about the
+    TOUCH path, not about responsive layout.
+  * <systemChrome>none</systemChrome> -- a phone app has no title bar, and the iOS
+    window arm reports a zero border anyway (docs/zh-cn/ios.md 8).
+  * <renderMode>cpu</renderMode> -- the only composition iOS has: Skia CPU raster ->
+    CGImage -> CALayer.contents (docs/zh-cn/ios.md 5). There is no GPU arm to pick.
+  * No <requestedDisplayResolution>: iOS backing scale comes from SDL's query, not
+    from this descriptor (docs/zh-cn/ios.md 8), so setting it here would claim
+    something the build cannot honour.
+
+  The generated build manifest lands next to this file and is rewritten on every
+  build -- change this descriptor instead of hand-editing it.
+-->
+<application xmlns="http://ns.adobe.com/air/application/51.0">
+  <id>asaotui.iostouch</id>
+  <versionNumber>0.1.0</versionNumber>
+  <filename>IosTouchApp</filename>
+  <architecture>64</architecture>
+  <initialWindow>
+    <content>IosTouchApp.swf</content>
+    <title>asaot.ui touch</title>
+    <systemChrome>none</systemChrome>
+    <visible>true</visible>
+    <width>402</width>
+    <height>874</height>
+    <renderMode>cpu</renderMode>
+  </initialWindow>
+</application>

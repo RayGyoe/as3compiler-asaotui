@@ -1,0 +1,16 @@
+Launched application with com.example.iostouchapp bundle identifier.
+Waiting for the application to terminate…
+iostouch: stage 402x874
+iostouch: caps maxTouchPoints=0 supportsTouchEvents=false supportsGestureEvents=false supportedGestures=null touchscreenType=none inputMode=touchPoint
+iostouch: env hasTouch=true hasHover=false pixelRatio=1 safeArea=0/0/0/0 appHasHover=false
+2026-12-22 16:57:06.831 iostouchapp[15355:5203065] Successfully load keyboard extensions
+iostouch: phase scale
+iostouch: scale stage/window = 0.9142259686686504 (stageX 182.84519373373007 from window 200)
+iostouch: phase tap
+iostouch: tap -> clicks=1 router press=2 taps=2 lastTap=button[btn]
+iostouch: phase toggle
+iostouch: phase drag
+iostouch: drag moved offsetY 0 -> 265.742351408971 (maxOffsetY=725.5 router dragStarts=1 dragMoves=1 dragEnds=1)
+iostouch: phase tab
+iostouch: phase done
+iostouch: PASS 11 checks
