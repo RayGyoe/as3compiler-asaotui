@@ -52,7 +52,7 @@ NSH 只补「声明式属性 + 一层共享的行为组件」。
 |---|---|---|---|
 | 滚动惯性 / 回弹 / 吸附 | UIScrollView / ScrollView | 触摸拖动 + 物理 + 与按压竞争 | 自述「no momentum / elastic overscroll」（`ScrollViewWidget.as:32`） |
 | 软键盘弹出与顶起 | 平台自动 | 键盘矩形 → inset → 滚入视口 | **只投递不消费**：`Env.keyboardRect` 有值有订阅，**没有消费者**（S7 未做）；`SDL_StartTextInput` 已调用 |
-| 安全区 | 平台视图自动 | 平台查询 → 环境值 → 根 padding | **✅ 消费侧已落地**：`Env.safeArea` → 根容器 `safeArea: true` 的 padding（E2）；**平台查询仍缺**（B9，桌面全 0） |
+| 安全区 | 平台视图自动 | 平台查询 → 环境值 → 根 padding | **✅ 消费侧已落地**：`Env.safeArea` → 根容器 `safeArea: true` 的 padding（E2）；**平台查询已落地**（B9，2026-12-22：编译器桥接 `Screen.safeArea` / `Screen.contentsScaleFactor`；未测量的壳仍答如实 0，`DesktopEnv` 按设计答 0） |
 | 手势（pan/pinch/rotate） | 平台识别器 | 识别器 + 仲裁 + 轴锁 | `pinch` 0、`rubber` 0 |
 | 无障碍树 | 平台自动（真视图层级） | 自绘语义树 → 平台 a11y 节点 | **✅ 语义树已落地**（`A11y` + `UiAccImpl` 族：12 个 MSAA 方法 + 文本契约）；**移动端平台桥仍无** |
 | 文本选择/光标/复制菜单 | 系统文本控件 | —— | **已有**：真 `TextField type="input"`，caret/selection/masking 走运行时 |
@@ -168,7 +168,7 @@ caret / 选区 / 密码掩码 / 组字都走运行时。所以旧评估里的 E3
 | `WebView` | — | — | 不做 |
 | `Video` | — | — | 不做 |
 | `Overlay` | `overlay` + `OverlayChrome` | ✓ | 叠放靠 display order（`overlay.as:10`，引擎无 z-index） |
-| Safe area | `safeArea:` 选项 + `Env.safeArea` | ✓ | **E1/E2 已落地**：insets → 容器 padding（不缩盒子），桌面全 0；真实平台值仍缺（B9） |
+| Safe area | `safeArea:` 选项 + `Env.safeArea` | ✓ | **E1/E2 已落地**：insets → 容器 padding（不缩盒子），桌面全 0；真实平台值已由 B9 落地（2026-12-22；手机壳实测 iPhone 16 Pro 模拟器 `62/0/34/0`、`scale=3`） |
 | Keyboard inset | `Env.keyboardRect` | ~ | API 有、订阅有，**消费者没有**（S7：焦点框滚入可见区） |
 | Text selection | 运行时 `TextField` | ~ | 无 `setSelection` 等 ref 方法（T1） |
 | `If` / `Each` | AS3 原生 `if` / `for` / `Array` | ✓ | 形态不同，语义等价 |
@@ -313,7 +313,7 @@ caret / 选区 / 密码掩码 / 组字都走运行时。所以旧评估里的 E3
 | B6 | `Stage.softKeyboardRect` | `emit` 0 | **AIR 遗留欠账** |
 | B7 | `needsSoftKeyboard` / `softKeyboardType` / `returnKeyLabel` | `emit` 0 / 0 / 0 | **AIR 遗留欠账** |
 | B8 | `stageOrientation` / `autoOrients` | `emit` 0 / 0 | **AIR 遗留欠账** |
-| B9 | 安全区 / `pixelRatio` 查询 | `SDL_GetDisplayDPI` 0 调用；`safeArea` 0 | **增强**（AIR 无此 API） |
+| B9 | 安全区 / `pixelRatio` 查询 | 编译器已桥接 `Screen.safeArea` / `Screen.contentsScaleFactor`（AIR 50.0）；无后端答 1.0 | **✅ 已落地（2026-12-22）**：iOS 读 UIKit `safeAreaInsets` + `UIScreen.scale`、macOS 读 `NSScreen.safeAreaInsets` + `backingScaleFactor`、web 读 `devicePixelRatio`；手机壳把实测值传给 `MobileEnv`（构造参数制不变，默认仍 0/1） |
 | B10 | Android 字体管理器 | `sk_platform_fontmgr` 的 `#else` 恒走 CoreText | 工具链 |
 | B11 | 打包：iOS `.app`/`.ipa`、Android `.apk` | `android-project` 直接 throw | 工具链 |
 | B12 | 浏览器臂：`pointer*` / `touch*` / `keydown` | `web_glue.cc` 只挂 mouse/wheel；`(void)on_key`（`:375`、`:458`）⇒ **浏览器里打不了字** | 缺口 |
@@ -536,7 +536,7 @@ node tools/gates.cjs                    # 65 道门（含本文 M0 的 pointer-t
 | 重绑 | `bindEnv` 换 env 后退订旧的（旧 env 再 `notify` 打不到 app）、重复绑同一个不叠订阅；`bindEnv(null)` **抛** |
 | `hasHover` | `false` ⇒ 链接清空、指针移动不许复活、整棵树的 hover 态归零；`true` ⇒ 恢复（复用了 `pointer-touch` 那条钉子） |
 | 变异 `probes/widgets/env/mutation.cjs` | **7/7 全中**：不折 inset / 每个节点都宣称四条边 / inset 落到错误的边 / 不从 Env 取 `hasHover` / 重绑不退订 / 改动不唤醒帧 / 桌面地板编一个安全区 |
-| 仍然缺的 | 真平台数值（B9）、`keyboardRect` 的消费者（S7）、后台停帧（E7）、`reduceMotion`（E8）、`isDark`（E5）；RTL 只剩**文本 bidi 整形**（E6，布局镜像已落地） |
+| 仍然缺的 | `keyboardRect` 的消费者（S7）、后台停帧（E7）、`reduceMotion`（E8）、`isDark`（E5）；RTL 只剩**文本 bidi 整形**（E6，布局镜像已落地） |
 
 **M1 的落地证据（2026-10-31，同一轮继续，仍未碰编译器）**
 

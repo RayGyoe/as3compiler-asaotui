@@ -1,10 +1,12 @@
 package iostouch {
   import asaot.ui.*;
   import asaot.ui.style.*;
+  import flash.display.Screen;
   import flash.display.Sprite;
   import flash.display.Stage;
   import flash.display.StageAlign;
   import flash.display.StageScaleMode;
+  import flash.geom.Rectangle;
   import flash.events.Event;
   import flash.events.TouchEvent;
   import flash.system.Capabilities;
@@ -26,8 +28,8 @@ package iostouch {
   //   * the compiler's REAL touch path (SDL_FINGER* -> TouchEvent -> the kit's
   //     PointerRouter), which is what closes G5 -- the kit's touch probes so far
   //     synthesize TouchEvents in AS3 and say so in their own headers;
-  //   * the mobile shell facts (MobileEnv: no hover, touch declared, safe-area
-  //     honest zeros);
+  //   * the mobile shell facts (MobileEnv: no hover, touch declared, and the REAL
+  //     safe-area insets + scale measured from Screen);
   //   * the phone skeleton (appBar + navStack + tabBar) and a finger-draggable
   //     scrollView with momentum and rubber overscroll.
   //
@@ -46,6 +48,7 @@ package iostouch {
     private var app:UiApp;
     private var view:TouchView;
     private var env:MobileEnv;
+    private var screen:Screen;
 
     private var checks:int = 0;
     private var failures:String = "";
@@ -89,11 +92,15 @@ package iostouch {
 
       view = new TouchView(this);
       app = new UiApp(view);
-      // A phone shell declares its facts. Safe-area stays at the honest ZERO: the
-      // iOS window arm bridges no insets to AS3 today (see MobileEnv's header and
-      // compiler-gaps.md), and a fabricated notch inset would pad for hardware that
-      // is not there on every device, silently.
-      env = new MobileEnv(1, 0, 0, 0, 0);
+      // A phone shell declares its facts, and the insets are MEASURED rather than
+      // guessed: the compiler bridges `Screen.safeArea` (UIKit `safeAreaInsets`) and
+      // `Screen.contentsScaleFactor` (`UIScreen.scale`) on iOS, so the honest zeros
+      // this used to pass are no longer the truth on a notched device. The insets
+      // are folded against `bounds` -- the stage's own box, the space the layout
+      // pads inside; on iOS `visibleBounds` equals `bounds`.
+      screen = Screen.mainScreen;
+      var ins:Array = insetsOf(screen);
+      env = new MobileEnv(screen.contentsScaleFactor, ins[0], ins[1], ins[2], ins[3]);
       app.bindEnv(env);
       app.mount(stage);
       app.attachRoot();
@@ -113,12 +120,33 @@ package iostouch {
             + " supportedGestures=" + Multitouch.supportedGestures
             + " touchscreenType=" + Capabilities.touchscreenType
             + " inputMode=" + Multitouch.inputMode);
+      trace("iostouch: screen bounds=" + screen.bounds.x + "," + screen.bounds.y + ","
+            + screen.bounds.width + "," + screen.bounds.height
+            + " safeArea=" + screen.safeArea.x + "," + screen.safeArea.y + ","
+            + screen.safeArea.width + "," + screen.safeArea.height
+            + " contentsScaleFactor=" + screen.contentsScaleFactor);
       trace("iostouch: env hasTouch=" + env.hasTouch + " hasHover=" + env.hasHover
             + " pixelRatio=" + env.pixelRatio
             + " safeArea=" + env.safeArea.top + "/" + env.safeArea.right
             + "/" + env.safeArea.bottom + "/" + env.safeArea.left
             + " appHasHover=" + app.hasHover());
     }
+
+    // The screen's own box -> [top, right, bottom, left] insets of the safe area.
+    // The base is `bounds`, stated once here: `visibleBounds` is ALREADY inset on a
+    // notched desktop display, and folding both would double-count the notch.
+    private function insetsOf(ms:Screen):Array {
+      var b:Rectangle = ms.bounds;
+      var s:Rectangle = ms.safeArea;
+      return [s.y - b.y, (b.x + b.width) - (s.x + s.width),
+              (b.y + b.height) - (s.y + s.height), s.x - b.x];
+    }
+
+    // TouchView folds these into its fixed middle-column height: `safeArea: "top"`
+    // / `"bottom"` become PADDING on the bars, so a real inset makes the bars
+    // taller and leaves less room between them.
+    public function get safeTop():Number { return env == null ? 0 : env.safeArea.top; }
+    public function get safeBottom():Number { return env == null ? 0 : env.safeArea.bottom; }
 
     // ---- phase 1: measure stage-per-window from a real injected touch --------
     private function phaseScale():void {

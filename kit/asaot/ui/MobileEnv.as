@@ -24,21 +24,25 @@
 //                    `UiApp.setHasHover` is the single verdict behind every `hover`
 //                    branch in the kit, so one false here retires all of them.
 //   * `locale`    -> Capabilities.language. Real, same as DesktopEnv.
-//   * `pixelRatio`-> the CONSTRUCTOR ARGUMENT, exactly as on DesktopEnv: there is
-//                    still no device-pixel-ratio truth reachable from AS3, so a
-//                    shell that knows its scale passes it and one that does not
-//                    gets 1. Never derived from screenDPI (a fabricated number).
+//   * `pixelRatio`-> the CONSTRUCTOR ARGUMENT, exactly as on DesktopEnv. The
+//                    runtime now exposes a real scale -- `Screen.contentsScaleFactor`
+//                    (AIR 50.0: `UIScreen.scale` on iOS, `NSScreen.backingScaleFactor`
+//                    on macOS, `window.devicePixelRatio` on web) -- so a shell that
+//                    wants the truth passes what it read, and one that does not
+//                    measure still gets 1. Never derived from screenDPI (a
+//                    fabricated number).
 //   * `safeArea`  -> the CONSTRUCTOR ARGUMENTS, defaulting to ALL ZEROS. This is the
-//                    one that is easy to get wrong in the other direction: the iOS
-//                    window arm gets no safe-area insets from AS3 today (the UIKit
-//                    `safeAreaLayoutGuide` is used by the text host's own log view
-//                    and never bridged), so the honest answer when nothing told us
-//                    is ZERO -- not a modern iPhone's (47, 0, 34, 0) copied in as a
-//                    plausible guess. A layout that believes a fabricated inset is
-//                    worse than one that knows it has none: it pads for a notch that
-//                    is not there, on every device, silently. A shell that measures
-//                    passes the real numbers; see compiler-gaps.md for the bridging
-//                    gap that makes the zero the current default.
+//                    one that is easy to get wrong in the other direction. The
+//                    runtime now bridges the real insets -- `Screen.safeArea`
+//                    (AIR 50.0: UIKit `safeAreaInsets` on iOS, `NSScreen.
+//                    safeAreaInsets` on macOS) -- so a shell that measures passes
+//                    what it read; the phone demo folds `Screen.mainScreen.safeArea`
+//                    against `bounds` and hands the four insets in. The DEFAULT
+//                    stays ZERO because the default is what a shell that has NOT
+//                    measured must answer, and a modern iPhone's (47, 0, 34, 0)
+//                    copied in as a plausible guess is worse than none: a layout
+//                    that believes a fabricated inset pads for a notch that is not
+//                    there, on every device, silently.
 //   * `keyboardRect` / `reduceMotion` / `appState` / `isDark` -> EnvBase defaults
 //                    (no soft keyboard wired, no system preference exposed).
 //

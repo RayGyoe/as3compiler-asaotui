@@ -6,10 +6,11 @@ package iostouch {
   // at the bottom -- the three pieces MOBILE.md C1/C2/C3 landed, which no desktop
   // demo composes together because a desktop window has no back stack.
   //
-  // The bar's `safeArea: "top"` is what a real phone needs (the notch), and with
-  // MobileEnv's honest zeros it folds to nothing: the row starts at the top exactly
-  // as it should when the platform has told us about no inset. When the compiler
-  // bridges the real insets, the same opt starts padding -- no change here.
+  // The bar's `safeArea: "top"` is what a real phone needs (the notch). The compiler
+  // now bridges the real insets (Screen.safeArea), so on a notched device the opt
+  // PADS: the bar grows by the inset and the middle column has to shrink to match --
+  // hence navHeight() below. With honest zeros (a device with no notch) it folds to
+  // nothing and the row starts at the top, exactly as before.
   public class TouchView extends View {
     private var host:Main;
 
@@ -41,6 +42,15 @@ package iostouch {
     public function TouchView(host:Main) {
       super();
       this.host = host;
+    }
+
+    // 874 (the root's fixed size) minus both bars at their default barHeight (56)
+    // minus whatever `safeArea: "top"` / `"bottom"` fold into them as PADDING. A
+    // hardcoded 762 would push the tab bar off the bottom of the screen on a
+    // notched device: measured on the iPhone 16 Pro simulator the insets are 62
+    // top / 34 bottom, so the column is 874 - (56+62) - (56+34) = 666.
+    private function navHeight():Number {
+      return 874 - (56 + host.safeTop) - (56 + host.safeBottom);
     }
 
     override public function render():Node {
@@ -85,10 +95,10 @@ package iostouch {
         // The stack needs a size OF ITS OWN (NavStackNode's header says so, and the
         // navstack probe passes an explicit one): a page is an absolute inset-0
         // wrapper, so a stack with no height collapses every page to zero and the
-        // bar below slides up over them. 762 = 874 - the app bar (56) - the tab bar
-        // (56), both at their default barHeight with a zero safe-area fold.
+        // bar below slides up over them. The height is DERIVED (navHeight) because
+        // the bars' safe-area padding is real on a notched device.
         navStack([home, detail], { key: "nav", activeIndex: st.tab,
-          style: StyleRefinement.from({ size: [pct(1), 762] }) }),
+          style: StyleRefinement.from({ size: [pct(1), navHeight()] }) }),
         tabBar({
           key: "tabs", selectedIndex: st.tab,
           items: [

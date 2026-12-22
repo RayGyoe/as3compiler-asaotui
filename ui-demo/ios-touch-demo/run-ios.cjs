@@ -23,37 +23,32 @@
 // Both attach stdout and would wait for an exit that never comes, so each is spawned
 // and killed once the verdict line arrives (or the timeout expires).
 //
-// THE TWO COMPILER GAPS THIS SCRIPT WORKS AROUND
-// ----------------------------------------------
-// Both live in `applyIosWindowedArm` (as3compiler/src/ios.ts) and both make ANY
-// text-drawing iOS windowed build fail, so this demo cannot be built without them.
-// They are registered in asaotui/compiler-gaps.md; this script exists so the touch
-// path can be verified while they are open, not to hide them.
+// THE TWO COMPILER GAPS THIS SCRIPT USED TO WORK AROUND (BOTH FIXED)
+// ------------------------------------------------------------------
+// They lived in `applyIosWindowedArm` (as3compiler/src/ios.ts) and made ANY
+// text-drawing iOS windowed build fail, so this demo could not be built without
+// them. Both are fixed upstream (as3compiler cc2b3dc, 2026-12-22) and BOTH
+// WORKAROUNDS ARE RETIRED HERE: this script now builds the plain `--air-app` +
+// `--target ios --ios-window` shape and nothing else.
 //
-//   1. `cfg.sources` is REPLACED by three fixed files, which drops the
-//      `vendor/skia_text_glue.cc` that `--air-app` had pushed in (src/index.ts
-//      pushes it when the program uses flash.text, and adds `ASC_HAVE_TEXT` to the
-//      defines). The generated C then references `_sk_textlayout_*` and the link
-//      dies on undefined symbols. WORKAROUND: precompile that one file with the
-//      same triple/defines and drop it into the Skia output directory as
-//      `libastextglue-asaotui-workaround.a` -- `applyIosWindowedArm` links every
-//      `.a` it finds there, and the name sorts before `libskparagraph.a`, which is
-//      the order a static library needs.
+//   1. `cfg.sources` used to be REPLACED by three fixed files, which dropped the
+//      `vendor/skia_text_glue.cc` that `--air-app` pushes in when the program uses
+//      flash.text, while `ASC_HAVE_TEXT` stayed in the defines -- so the link died
+//      on undefined `_sk_textlayout_*`. The arm now PRESERVES that source when the
+//      defines ask for text. (The old workaround precompiled the file into
+//      `libastextglue-asaotui-workaround.a` in the Skia output directory; that
+//      archive is gone and nothing here recreates it.)
 //
-//   2. `cfg.defines` is NOT sanitized, so `ASC_HAVE_CURL=1` survives from
-//      `--air-app`'s networking detection (the kit's ImageWidget builds a
-//      `URLRequest`). There is no iOS curl tree -- `vendor/curl/lib` has macOS and
-//      Windows only, and the iOS SDK ships no libcurl -- so the generated C asks for
-//      `<curl/curl.h>` and then for `curl_*` symbols. WORKAROUND: `--cflag
-//      -UASC_HAVE_CURL`. `cfg.cFlags` lands AFTER the defines on every COMPILE step,
-//      and the generated C wraps the whole curl backend in `#if defined(ASC_HAVE_CURL)`,
-//      so the undefine makes it take the honest no-backend path (`as_job_run`
-//      reports AS_JOB_ERR_UNSUPPORTED). The link step carries no cFlags, which is
-//      exactly why this has to be an undefine rather than a `-L`/`-l`.
+//   2. `cfg.defines` used to keep `ASC_HAVE_CURL=1` from `--air-app`'s networking
+//      detection (the kit's ImageWidget builds a `URLRequest`), and there is no iOS
+//      curl tree -- so the generated C asked for `<curl/curl.h>`. Both iOS arms now
+//      drop the host-only curl defines themselves and print why, which puts
+//      flash.net on its honest no-backend path (`as_job_run` reports
+//      AS_JOB_ERR_UNSUPPORTED). (The old workaround was `--cflag -UASC_HAVE_CURL`.)
 //
-// Delete the workaround archive once the compiler fixes gap 1: the name is unique
-// on purpose, so `rm` on it cannot remove a real Skia archive.
-//
+// If either ever regresses, the build fails loudly again rather than degrading
+// quietly. Do not re-add a workaround here -- register it in compiler-gaps.md.
+
 // WHAT "PASS" MEANS HERE
 // ----------------------
 // The tour injects touches through `Stage.dispatchTouch`, which pushes real
@@ -97,52 +92,6 @@ if (!fs.existsSync(descriptor)) {
 
 fs.mkdirSync(path.join(appDir, 'build'), { recursive: true });
 
-// ---- 0. workaround for compiler gap 1: the text glue ------------------------
-//
-// Skia output dir for the arm being built. `applyIosWindowedArm` links every `.a`
-// it finds here, which is what makes this workaround possible at all.
-const btDir = path.resolve(compilerDir, '..', 'build-tools');
-const skiaOut = path.join(btDir, 'skia-src', 'out', wantDevice ? 'ios-arm64' : 'ios-arm64-sim');
-const sdlDir = path.join(btDir, wantDevice ? 'sdl2-ios-device-build' : 'sdl2-ios-sim-build');
-const glueArchive = path.join(skiaOut, 'libastextglue-asaotui-workaround.a');
-
-if (!fs.existsSync(glueArchive)) {
-  const sdkPath = spawnSync('xcrun', ['--sdk', wantDevice ? 'iphoneos' : 'iphonesimulator',
-    '--show-sdk-path'], { encoding: 'utf8' }).stdout.trim();
-  if (!sdkPath) {
-    console.error('[ios] could not resolve the iOS SDK path (xcrun --show-sdk-path)');
-    process.exit(2);
-  }
-  const triple = wantDevice ? 'arm64-apple-ios' : 'arm64-apple-ios-simulator';
-  const minFlag = wantDevice ? '-mios-version-min=16.0' : '-mios-simulator-version-min=16.0';
-  const glueSrc = path.join(compilerDir, 'vendor', 'skia_text_glue.cc');
-  const glueObj = path.join(appDir, 'build', 'skia_text_glue.o');
-  fs.mkdirSync(path.join(appDir, 'build'), { recursive: true });
-  console.log('[ios] workaround: precompiling skia_text_glue.cc (compiler gap 1) ...');
-  const cc = spawnSync('clang++', [
-    '-target', triple, '-isysroot', sdkPath, minFlag, '-O2', '-ffp-contract=off', '-std=c++17',
-    '-c', glueSrc,
-    '-I', path.join(sdlDir, 'include'),
-    '-I', path.join(sdlDir, 'include', 'SDL2'),
-    '-I', path.join(sdlDir, 'include-config-release', 'SDL2'),
-    '-I', path.join(btDir, 'skia-src'),
-    '-I', path.join(compilerDir, 'vendor'),
-    '-D', 'ASC_USE_SKIA=1', '-D', 'ASC_USE_WINDOW=1', '-D', 'ASC_HAVE_TEXT',
-    '-D', 'SK_RELEASE=1', '-D', 'ASC_IOS=1',
-    '-o', glueObj,
-  ], { stdio: 'inherit' });
-  if (cc.status !== 0) {
-    console.error('[ios] workaround: skia_text_glue.cc failed to compile');
-    process.exit(1);
-  }
-  const ar = spawnSync('ar', ['rcs', glueArchive, glueObj], { stdio: 'inherit' });
-  if (ar.status !== 0) {
-    console.error('[ios] workaround: could not write ' + glueArchive);
-    process.exit(1);
-  }
-  console.log('[ios] workaround: wrote ' + glueArchive);
-}
-
 // ---- 1. build -------------------------------------------------------------
 //
 // `--as-class-path kit` is what makes this an asaotui app rather than a bare AS3 one;
@@ -157,10 +106,6 @@ const args = [
   '--as-class-path', path.resolve(here, '..', '..', 'seam'),
   '--as-class-path', path.resolve(here, '..', '..', 'kit'),
   '-o', outBase,
-  // Workaround for compiler gap 2 (see the header): no iOS curl tree exists, and
-  // the kit's URLRequest makes `--air-app` ask for one. Undefining the macro puts
-  // the generated C on its honest no-backend path instead of failing to link.
-  '--cflag', '-UASC_HAVE_CURL',
 ];
 if (wantDevice) args.push('--ios-device');
 
