@@ -143,8 +143,8 @@ press / tap / drag，再合成节点级 mouse 事件），于是**一次点击�
 
 修后同一条 XCUITest 臂：`clicks=1`、`toggles=1`、`cbA=true`，**31 项全绿**
 （8 次 tap 落点误差 < 0.2pt、拖拽 12 个 `touchMove` 且滚动区真的滚了、两指到达为两个 id 且
-只有一个 primary）。⚠️ 这 31 项目前是**模拟器臂**的实测（`ios-touch.xcuitest.*`）；真机臂
-（`--device --xcuitest`，证据写 `ios-touch.device.xcuitest.*`）需设备解锁后跑。
+只有一个 primary）。**模拟器与真机两臂都是这 31 项全绿**：真机（iPhone 17 Pro Max，stage
+440×956）证据在 `ios-touch.device.xcuitest.*`，模拟器在 `ios-touch.xcuitest.*`。
 
 ## 必须知道的三件事
 
@@ -277,6 +277,6 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 | `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套；当前是 `high`）。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |
 | `ios-touch.highres.console.txt` / `ios-touch.highres.png` | **修复前**开 `high` 的对照证据（FAIL console + 近空白屏）—— G58 的现场 |
 | `uitest/` | XCUITest 工程（`iOSTouchUITests.xcodeproj` + `TouchTests.swift` + 提交版默认 `Plan.swift`）；`DEVELOPMENT_TEAM` 留空，真机臂由 `run-ios.cjs` 从 app 的 entitlements 读出后传进去 |
-| `ios-touch.xcuitest.touch.log` | **XCUITest 臂**的证据：app 自己记下的每个 `TouchEvent`（id / stage / primary / 当时状态） |
-| `ios-touch.xcuitest.aims.txt` | app 写出的瞄准点（宿主据此生成计划） |
-| `ios-touch.xcuitest.xcodebuild.log` | `xcodebuild test` 的完整输出（含 `UITEST:` 行） |
+| `ios-touch.xcuitest.touch.log` / `ios-touch.device.xcuitest.touch.log` | **XCUITest 臂**的证据（模拟器 / 真机）：app 自己记下的每个 `TouchEvent`（id / stage / primary / 当时状态） |
+| `ios-touch.xcuitest.aims.txt` / `ios-touch.device.xcuitest.aims.txt` | app 写出的瞄准点（宿主据此生成计划） |
+| `ios-touch.xcuitest.xcodebuild.log` / `ios-touch.device.xcuitest.xcodebuild.log` | `xcodebuild test` 的完整输出（含 `UITEST:` 行） |

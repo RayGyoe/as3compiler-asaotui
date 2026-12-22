@@ -364,7 +364,10 @@ function xcuitestFlow() {
 
   // 2. run the UI test. It must be xcodebuild's own launch(): a process started by
   // devicectl has no accessibility server for XCTest.
-  const entFile = path.join(appPath, bundleId + '.entitlements');
+  // The entitlements sit NEXT TO the bundle, not inside it: the compiler writes them to
+  // `join(app.appPath, '..', <bundleId>.entitlements)` (src/ios.ts signIosApp) and passes
+  // that path to codesign.
+  const entFile = path.join(path.dirname(appPath), bundleId + '.entitlements');
   const team = fs.existsSync(entFile)
     ? (fs.readFileSync(entFile, 'utf8')
         .match(/<key>com\.apple\.developer\.team-identifier<\/key>\s*<string>([^<]+)<\/string>/) || [])[1]

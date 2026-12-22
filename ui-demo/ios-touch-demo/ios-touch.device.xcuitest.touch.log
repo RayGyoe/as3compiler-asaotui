@@ -1,0 +1,65 @@
+manual mode: tour off, recorder on; stage 402x874
+aims written
+mouseDown stage=0,0 local=208,22.166660487651825 | clicks=0 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchBegin id=1251053056 stage=220,187.66666048765182 local=208,22.166660487651825 primary=true | clicks=0 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+mouseUp stage=0,0 local=208,22.166660487651825 | clicks=0 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+click stage=0,0 local=208,22.166660487651825 | clicks=1 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchEnd id=1251053056 stage=220,187.66666048765182 local=208,22.166660487651825 primary=true | clicks=1 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+mouseDown stage=0,0 local=18.00000089406967,22.16667401790619 | clicks=1 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchBegin id=1251053056 stage=30.00000089406967,241.6666740179062 local=18.00000089406967,22.16667401790619 primary=true | clicks=1 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+mouseUp stage=0,0 local=18.00000089406967,22.16667401790619 | clicks=1 toggles=0 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+click stage=0,0 local=18.00000089406967,22.16667401790619 | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchEnd id=1251053056 stage=30.00000089406967,241.6666740179062 local=18.00000089406967,22.16667401790619 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchBegin id=1251053056 stage=220,563.6666855812073 local=208,26.166685581207275 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+mouseDown stage=0,0 local=208,26.166685581207275 | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchMove id=1251053056 stage=220,557.0000147819519 local=208,19.500014781951904 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+mouseUp stage=0,0 local=208,11.50002121925354 | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchMove id=1251053056 stage=220,549.0000212192535 local=208,11.50002121925354 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=0
+touchMove id=1251053056 stage=220,540.3333377838135 local=208,2.8333377838134766 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=8.666683435440063
+touchMove id=1251053056 stage=220,531.0000214576721 local=208,2.1667048931121826 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=17.99999976158142
+touchMove id=1251053056 stage=220,521.6666481494904 local=208,2.1666479110717773 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=27.333373069763184
+touchMove id=1251053056 stage=220,511.99998688697815 local=208,1.833359956741333 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=37.00003433227539
+touchMove id=1251053056 stage=220,502.6666705608368 local=208,2.1667048931121826 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=46.33335065841675
+touchMove id=1251053056 stage=220,493.33335423469543 local=208,2.1667048931121826 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=55.666666984558105
+touchMove id=1251053056 stage=220,484.3333258628845 local=208,2.499992847442627 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=64.66669535636902
+touchMove id=1251053056 stage=220,476.33333230018616 local=208,3.500027656555176 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=72.66668891906738
+touchMove id=1251053056 stage=220,469.0000001192093 local=208,4.166689038276672 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=80.00002110004425
+touchMove id=1251053056 stage=220,463.6666805744171 local=208,6.166701674461365 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=85.33334064483643
+touchEnd id=1251053056 stage=220,463.6666805744171 local=208,11.50002121925354 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=85.33334064483643
+mouseDown stage=0,0 local=55,6.250007152557373 | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+touchBegin id=1251053056 stage=385,894.0000071525574 local=55,6.250007152557373 primary=true | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+mouseUp stage=0,0 local=55,6.250007152557373 | clicks=1 toggles=1 tab=0 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+click stage=0,0 local=55,6.250007152557373 | clicks=1 toggles=1 tab=3 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+touchEnd id=1251053056 stage=385,894.0000071525574 local=55,6.250007152557373 primary=true | clicks=1 toggles=1 tab=3 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+mouseDown stage=0,0 local=208,141.16666972637177 | clicks=1 toggles=1 tab=3 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+touchBegin id=1251053056 stage=220,326.66666972637177 local=208,141.16666972637177 primary=true | clicks=1 toggles=1 tab=3 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+mouseUp stage=0,0 local=208,141.16666972637177 | clicks=1 toggles=1 tab=3 row=0 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+click stage=0,0 local=208,141.16666972637177 | clicks=1 toggles=1 tab=3 row=2 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+touchEnd id=1251053056 stage=220,326.66666972637177 local=208,141.16666972637177 primary=true | clicks=1 toggles=1 tab=3 row=2 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+mouseDown stage=0,0 local=55,6.250007152557373 | clicks=1 toggles=1 tab=3 row=2 cbA=false plan=m vol=0.4 svOffsetY=0
+touchBegin id=1251053056 stage=275,894.0000071525574 local=55,6.250007152557373 primary=true | clicks=1 toggles=1 tab=3 row=2 cbA=false plan=m vol=0.4 svOffsetY=0
+mouseUp stage=0,0 local=55,6.250007152557373 | clicks=1 toggles=1 tab=3 row=2 cbA=false plan=m vol=0.4 svOffsetY=0
+click stage=0,0 local=55,6.250007152557373 | clicks=1 toggles=1 tab=2 row=2 cbA=false plan=m vol=0.4 svOffsetY=0
+touchEnd id=1251053056 stage=275,894.0000071525574 local=55,6.250007152557373 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=false plan=m vol=0.4 svOffsetY=0
+mouseDown stage=0,0 local=8.000001311302185,8.999992907047272 | clicks=1 toggles=1 tab=2 row=2 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+touchBegin id=1251053056 stage=33.000001311302185,176.99999290704727 local=8.000001311302185,8.999992907047272 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+mouseUp stage=0,0 local=8.000001311302185,8.999992907047272 | clicks=1 toggles=1 tab=2 row=2 cbA=false plan=m vol=0.4 svOffsetY=177.56332000656388
+click stage=0,0 local=8.000001311302185,8.999992907047272 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=m vol=0.4 svOffsetY=177.56332000656388
+touchEnd id=1251053056 stage=33.000001311302185,176.99999290704727 local=8.000001311302185,8.999992907047272 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=m vol=0.4 svOffsetY=177.56332000656388
+mouseDown stage=0,0 local=7.979486465454102,9.000004827976227 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=m vol=0.4 svOffsetY=0
+touchBegin id=1251053056 stage=115.9999942779541,233.00000482797623 local=7.979486465454102,9.000004827976227 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=m vol=0.4 svOffsetY=0
+mouseUp stage=0,0 local=7.979486465454102,9.000004827976227 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=m vol=0.4 svOffsetY=0
+click stage=0,0 local=7.979486465454102,9.000004827976227 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.4 svOffsetY=0
+touchEnd id=1251053056 stage=115.9999942779541,233.00000482797623 local=7.979486465454102,9.000004827976227 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.4 svOffsetY=0
+mouseDown stage=0,0 local=120.00000596046448,31.999999403953552 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=0
+touchBegin id=1251053056 stage=145.00000596046448,283.99999940395355 local=120.00000596046448,31.999999403953552 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=0
+mouseUp stage=0,0 local=120.00000596046448,31.999999403953552 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+click stage=0,0 local=120.00000596046448,31.999999403953552 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+touchEnd id=1251053056 stage=145.00000596046448,283.99999940395355 local=120.00000596046448,31.999999403953552 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+mouseDown stage=0,0 local=220,832.9999969005585 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+touchBegin id=1251054400 stage=220,950.9999969005585 local=220,950.9999969005585 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+touchBegin id=1251053056 stage=220,4.999999983236194 local=220,4.999999983236194 primary=false | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+touchEnd id=1251053056 stage=220,4.999999983236194 local=220,4.999999983236194 primary=false | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+mouseUp stage=0,0 local=220,832.9999969005585 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+click stage=0,0 local=220,832.9999969005585 | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388
+touchEnd id=1251054400 stage=220,950.9999969005585 local=220,950.9999969005585 primary=true | clicks=1 toggles=1 tab=2 row=2 cbA=true plan=y vol=0.750000037252903 svOffsetY=177.56332000656388

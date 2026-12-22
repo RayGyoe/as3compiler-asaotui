@@ -1,0 +1,13 @@
+stage 440x956
+aim btn=220,187.5
+aim sw=30,241.5
+aim dragFrom=220,563.75
+aim dragTo=220,463.75
+aim tab0=55,894
+aim tab1=165,894
+aim tab2=275,894
+aim tab3=385,894
+aim p2=220,326.5
+aim cbA=33,177
+aim rB=116.0205078125,233
+aim slVol=145,284
