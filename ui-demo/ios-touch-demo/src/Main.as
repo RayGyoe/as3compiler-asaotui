@@ -160,6 +160,11 @@ package iostouch {
     }
 
     private function onProbeTouch(e:TouchEvent):void {
+      // DIAGNOSTIC (kept): every touchBegin the engine dispatched, with the stage
+      // point it carries. A wrong pick with the RIGHT stage point is the engine's
+      // hit test; a wrong stage point is the window->stage conversion.
+      trace("iostouch: touchBegin id=" + e.touchPointID + " stageX=" + e.stageX
+            + " stageY=" + e.stageY + " localX=" + e.localX + " localY=" + e.localY);
       if (probeSeen) return;
       probeSeen = true;
       probeStageX = e.stageX;
@@ -184,6 +189,14 @@ package iostouch {
       expect(p != null, "the button node is missing");
       if (p != null) {
         var c:Array = centerOf(p);
+        // DIAGNOSTIC (kept: it is how the high-resolution coordinate question was
+        // settled). The aim point, the button's own rect and the appBar's rect, so a
+        // pick that lands on the wrong node can be attributed to the LAYOUT (rects
+        // moved) or to the ENGINE's hit test (rects identical, pick differs).
+        var bar:UiNode = app.findByKey("bar");
+        trace("iostouch: aim btn rect=" + p.absX + "," + p.absY + "," + p.absW + "," + p.absH
+              + " center=" + c[0] + "," + c[1] + " scale=" + scale
+              + " bar rect=" + (bar == null ? "<none>" : (bar.absX + "," + bar.absY + "," + bar.absW + "," + bar.absH)));
         touchAt(1, c[0], c[1], "touchBegin");
         touchAt(1, c[0], c[1], "touchEnd");
       }

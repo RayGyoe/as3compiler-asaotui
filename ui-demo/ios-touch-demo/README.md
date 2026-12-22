@@ -109,22 +109,32 @@ G54/G55/G56），`run-ios.cjs` 现在是**纯 `--air-app` + `--target ios --ios-
 x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: pct(1)`，滚动条回到右缘
 （实测 x=380..390）。kit 现有探针全部给 scrollView 写死尺寸，所以这条路径**没有回归钉**。
 
-### 5. 高分辨率没接上：现在是 1x 光栅 + 3x 放大
+### 5. 高分辨率：编译器修好后，描述符写 `high`（原生 3x）
 
-iOS 窗口臂的帧按 **1 pt = 1 px** 光栅（`as_window_device_scale` 无 `ASC_DISPLAY_HIGH` 就
-`return 1.0`），`ios_present.mm` 又把帧像素当 `layer.bounds` 的**点**、且从不设
-`contentsScale` ⇒ 3x 屏上被 CoreAnimation 线性放大 3 倍。实测：滚动条直边（x=380pt 整数
-像素边界）在模拟器与真机上都是 **2 个中间像素 248/242**（原生 3x 在整数边界应是硬边），
-两个宿主逐像素相同。
+本 demo 的 `app.xml` 写 `<requestedDisplayResolution>high</requestedDisplayResolution>`，帧按
+设备分辨率光栅（模拟器 1206×2622 px），上屏 1:1 落到设备像素。
 
-同时 `Screen.contentsScaleFactor` 仍如实答 **3**（`env pixelRatio=3`），所以**库侧按设备像素
-算的东西全错 3 倍**。
+这条路曾经不可用，根因在编译器（[`compiler-gaps.md`](../../compiler-gaps.md) **G58**，已修
+`3e9f42d`）：`ios_present.mm` 把帧的**像素**尺寸当 `layer.bounds` 的**点**，而呈现走的是根视图
+自己的 layer —— bounds 就是宿主视图的尺寸。实测开 `high` 时窗口被撑大 → SDL 报 3 倍大的逻辑
+尺寸 → `do_resize` 按它重建 3 倍大的 surface → 下一帧再撑大，三帧内
+**402 → 1206 → 3618 → 10854 点**，触摸坐标同时被越除越大（探针 1:1，随后的点击
+`stageX = 201/9`），tour 的 tap 落到 `appBar[bar]`、drag/tab 全成 no-op。修法：bounds 用点
+（帧像素 ÷ 光栅 scale）、`contentsScale = 该 scale`，scale 由 `window_glue.cc` 用
+`sk_window_device_scale`（`do_resize` 自己上报给 AS3 侧的口径）传给呈现器。
 
-写 `<requestedDisplayResolution>high</requestedDisplayResolution>` 也不是出路：帧确实变 3x，
-但上屏几何仍按点解释帧像素 ⇒ 屏幕只显示 UI 左上角约 1/3，且触摸/命中不自洽 —— tour 实测
-全红（`tap -> appBar[bar]`、`drag offsetY 0 -> 0`、`tab still 0`）。两半都是编译器侧，已登记
-[`compiler-gaps.md`](../../compiler-gaps.md) **G58**；描述符因此仍不写
-`requestedDisplayResolution`，对照证据见 `ios-touch.highres.console.txt` / `ios-touch.highres.png`。
+修好后的实测（iPhone 16 Pro 模拟器）：
+
+| 项 | 不写 `high`（AIR standard） | 本 demo（`high`） |
+|---|---|---|
+| 帧 | 402×874 px，1x 光栅被放大 3 倍 | 1206×2622 px，原生 3x |
+| appBar 标题最强边 | 峰值对比 **78**，过渡带 **6 个中间像素** | 峰值对比 **231**，**0 个中间像素** |
+| `s3d_trace resize` | 无 | 无（修前每帧发散） |
+| 触摸换算 | 1:1 | 1:1 |
+| tour | PASS 11 checks | PASS 11 checks |
+
+不写 `high` 仍是 AIR 的 standard 口径（1 pt = 1 px），清晰度差别是设计使然；`Screen.contentsScaleFactor`
+照旧如实答 **3**（`env pixelRatio=3`），库侧按设备像素算的东西**只在写 `high` 时与光栅自洽**。
 
 ## 目录
 
@@ -134,6 +144,7 @@ iOS 窗口臂的帧按 **1 pt = 1 px** 光栅（`as_window_device_scale` 无 `AS
 | `src/Main.as` | 自检 tour + 模型；`Multitouch.inputMode = TOUCH_POINT`（**必须显式设**，AIR 默认 `gesture` 模式本后端不派发任何东西） |
 | `src/TouchView.as` | 手机骨架：`appBar` + `navStack` + `tabBar` + `scrollView` |
 | `run-ios.cjs` | 构建（零绕路）+ 安装 + attach console + 截图 + 判定 |
-| `ios-touch.png` / `ios-touch.console.txt` | **模拟器**运行的证据（截图 + console，配套） |
-| `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套）。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |
-| `ios-touch.highres.console.txt` / `ios-touch.highres.png` | **开 `requestedDisplayResolution=high` 的对照证据**（FAIL console + 近空白屏）—— G58 |
+| `ios-touch.png` / `ios-touch.console.txt` | **模拟器**运行的证据（截图 + console，配套；当前是 `high`） |
+| `ios-touch.1x.png` | 不写 `high`（AIR standard 1x 光栅被 3x 放大）的对照截图 |
+| `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套）。**当前这一对仍来自 `high` 之前的 1x 运行** —— `high` 下的真机复验待设备解锁后重跑。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |
+| `ios-touch.highres.console.txt` / `ios-touch.highres.png` | **修复前**开 `high` 的对照证据（FAIL console + 近空白屏）—— G58 的现场 |

@@ -3,13 +3,21 @@ as-aot: a touch device is present, but SDL2 cannot report its maximum touch-poin
 iostouch: caps maxTouchPoints=0 supportsTouchEvents=true supportsGestureEvents=false supportedGestures=null touchscreenType=finger inputMode=touchPoint
 iostouch: screen bounds=0,0,402,874 safeArea=0,62,402,778 contentsScaleFactor=3
 iostouch: env hasTouch=true hasHover=false pixelRatio=3 safeArea=62/0/34/0 appHasHover=false
+s3d_trace composite: win_slot=0 ready=0 tex=0x0 w=0 h=0 xy=0.0,0.0 vis=1
 iostouch: phase scale
+iostouch: touchBegin id=90 stageX=199.99999684095383 stageY=199.9999941289425 localX=187.99999684095383 localY=34.49999412894249
 iostouch: scale stage/window = 0.9999999842047691 (stageX 199.99999684095383 from window 200)
 iostouch: phase tap
+iostouch: aim btn rect=12,165.5,378,44 center=201,187.5 scale=0.9999999842047691 bar rect=0,0,402,118
+iostouch: touchBegin id=1 stageX=201 stageY=187.50000670552254 localX=189 localY=22.000006705522537
 iostouch: tap -> clicks=2 router press=2 taps=2 lastTap=button[btn]
 iostouch: phase toggle
+iostouch: touchBegin id=2 stageX=30.000001922249794 stageY=241.50001645088196 localX=18.000001922249794 localY=22.000016450881958
 iostouch: phase drag
-iostouch: drag moved offsetY 0 -> 270.50613124736105 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
+iostouch: touchBegin id=3 stageX=201 stageY=522.7500330209732 localX=189 localY=29.250033020973206
+iostouch: drag moved offsetY 0 -> 280.5436948931393 (maxOffsetY=821.5 router dragStarts=1 dragMoves=1 dragEnds=1)
 iostouch: phase tab
+iostouch: touchBegin id=4 stageX=301.5 stageY=811.9999873638153 localX=100.5 localY=6.249987363815308
+s3d_trace composite: win_slot=0 ready=0 tex=0x0 w=0 h=0 xy=0.0,0.0 vis=1
 iostouch: phase done
 iostouch: PASS 11 checks
