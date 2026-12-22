@@ -4,6 +4,7 @@
 //
 //   node run-ios.cjs                 Simulator: build, install, capture console, screenshot
 //   node run-ios.cjs --device        a paired iPhone: build, sign, install, capture console
+//   node run-ios.cjs --standard      build WITHOUT <requestedDisplayResolution>high
 //   node run-ios.cjs --build-only    build (and sign) only -- no host needed
 //   node run-ios.cjs --timeout 60    seconds to wait for the tour's verdict (default 40)
 //   node run-ios.cjs --keep          leave the app running after the capture
@@ -69,13 +70,35 @@ const { spawnSync, spawn } = require('child_process');
 const here = __dirname;
 const compilerDir = path.resolve(here, '..', '..', '..', 'as3compiler');
 const appDir = here;
-const descriptor = path.join(appDir, 'app.xml');
-const outBase = path.join(appDir, 'build', 'IosTouchApp');
+let descriptor = path.join(appDir, 'app.xml');
+let outBase = path.join(appDir, 'build', 'IosTouchApp');
 
 const argv = process.argv.slice(2);
 const wantDevice = argv.includes('--device');
 const buildOnly = argv.includes('--build-only');
 const keepRunning = argv.includes('--keep');
+const wantStandard = argv.includes('--standard');
+
+// `--standard` builds the SAME app with <requestedDisplayResolution>high</...> removed.
+// G57 (the stage must be the SCREEN, not the descriptor) is a STANDARD-resolution
+// symptom: a high frame is window-sized and fills the window anyway, so the regression
+// can only be seen in this arm. The descriptor is written NEXT TO app.xml because
+// --air-app resolves the app's src/ relative to it, and the output name differs so the
+// two builds get different bundle ids and can sit on the same host.
+if (wantStandard && fs.existsSync(descriptor)) {
+  const xml = fs.readFileSync(descriptor, 'utf8');
+  const stripped = xml.replace(/[ \t]*<requestedDisplayResolution>[^<]*<\/requestedDisplayResolution>\r?\n?/g, '');
+  if (stripped === xml) {
+    console.log('[ios] --standard: the descriptor has no <requestedDisplayResolution> to remove');
+  }
+  descriptor = path.join(appDir, 'app.standard.xml');
+  fs.writeFileSync(descriptor, stripped);
+  outBase = path.join(appDir, 'build', 'IosTouchAppStd');
+  process.on('exit', () => { try { fs.unlinkSync(descriptor); } catch (e) { /* already gone */ } });
+}
+// Evidence pair per arm, so a standard run never overwrites the high one (and a device
+// run never overwrites the simulator's).
+const evidenceTag = (wantDevice ? 'ios-touch.device' : 'ios-touch') + (wantStandard ? '.standard' : '');
 const timeoutSec = (() => {
   const i = argv.indexOf('--timeout');
   if (i >= 0 && argv[i + 1]) return Number(argv[i + 1]);
@@ -231,7 +254,7 @@ function finish() {
     // simulator's evidence (and vice versa): ios-touch.png + ios-touch.console.txt
     // are the simulator's, ios-touch.device.png + ios-touch.device.console.txt the
     // device's.
-    const shot = path.join(appDir, wantDevice ? 'ios-touch.device.png' : 'ios-touch.png');
+    const shot = path.join(appDir, evidenceTag + '.png');
     const shotArgs = wantDevice
       ? ['devicectl', 'device', 'capture', 'screenshot', '--device', deviceUdid, '--destination', shot]
       : ['simctl', 'io', 'booted', 'screenshot', shot];
@@ -241,7 +264,7 @@ function finish() {
     if (!keepRunning) {
       try { child.kill('SIGTERM'); } catch (e) { /* already gone */ }
     }
-    const consoleFile = path.join(appDir, wantDevice ? 'ios-touch.device.console.txt' : 'ios-touch.console.txt');
+    const consoleFile = path.join(appDir, evidenceTag + '.console.txt');
     fs.writeFileSync(consoleFile, out);
     if (!verdict) {
       console.error('[ios] NO VERDICT within ' + timeoutSec + 's (see ios-touch.console.txt)');

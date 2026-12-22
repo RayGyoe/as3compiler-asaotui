@@ -97,6 +97,17 @@ package iostouch {
       // silently touch-dead.
       Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
 
+      // NO_SCALE is a deliberate choice, not a default: this demo exists to measure
+      // REAL phone geometry, so the stage's coordinate space must BE the screen. The
+      // default scaleMode is showAll, which keeps the descriptor's 402x874 as the
+      // coordinate space and scales the content up to the window (measured on an
+      // iPhone 17 Pro Max: 1.094x, which is exactly the geometry this demo would then
+      // fail to test -- and with a screen-sized layout it clipped the right edge).
+      // With NO_SCALE the stage answers the screen (compiler G57) and every point in
+      // this app is a real device point; phaseScaleCheck asserts exactly that.
+      stage.scaleMode = StageScaleMode.NO_SCALE;
+      stage.align = StageAlign.TOP_LEFT;
+
       var i:int = 0;
       while (i < 30) { rows.push("Row " + (i + 1)); i = i + 1; }
 
@@ -128,9 +139,16 @@ package iostouch {
 
       // The engine's own touch events are what the tour reads to measure the scale.
       stage.addEventListener(TouchEvent.TOUCH_BEGIN, onProbeTouch);
+      // The layout is derived from the stage's size, so a stage that changes under a
+      // running app (a rotation) has to re-lay out. The tour asserts stage == screen,
+      // which is what the compiler guarantees on iOS (G57).
+      stage.addEventListener(Event.RESIZE, onStageResize);
 
-      report();
       setTimeout(phaseScale, 900);
+    }
+
+    private function onStageResize(e:Event):void {
+      view.invalidate(Dirty.ALL);
     }
 
     private function report():void {
@@ -169,9 +187,21 @@ package iostouch {
     public function get safeTop():Number { return env == null ? 0 : env.safeArea.top; }
     public function get safeBottom():Number { return env == null ? 0 : env.safeArea.bottom; }
 
+    // The size the phone skeleton is laid out for. On iOS the stage IS the screen
+    // (compiler G57), so this reads the SCREEN: the stage's own numbers are only
+    // meaningful once the window exists, while the screen's are right from the first
+    // render -- and the tour asserts the two agree, so a stage that stops following
+    // the screen fails loudly instead of quietly leaving black bars.
+    public function get stageW():Number { return screen == null ? 402 : screen.bounds.width; }
+    public function get stageH():Number { return screen == null ? 874 : screen.bounds.height; }
+
     // ---- phase 1: measure stage-per-window from a real injected touch --------
     private function phaseScale():void {
       mark("scale");
+      // Reported HERE, not from start(): `stage.stageWidth` only means something once
+      // the window exists, and with G57 it is the screen's size rather than the
+      // descriptor's -- so this line is the evidence for both.
+      report();
       probeSeen = false;
       // WINDOW pixels. Whatever stage point this lands on is the engine's own
       // conversion, so the ratio is measured rather than assumed.
@@ -193,6 +223,12 @@ package iostouch {
 
     private function phaseScaleCheck():void {
       expect(probeSeen, "the injected touch produced no TouchEvent (inputMode=" + Multitouch.inputMode + ")");
+      // G57: on iOS AIR's stage IS the screen. A stage still sized from the
+      // descriptor leaves the right/bottom of a bigger phone black (measured on an
+      // iPhone 17 Pro Max: 402x874 stage on a 440x956 screen).
+      expect(stage.stageWidth == screen.bounds.width && stage.stageHeight == screen.bounds.height,
+          "the stage (" + stage.stageWidth + "x" + stage.stageHeight + ") is not the screen ("
+          + screen.bounds.width + "x" + screen.bounds.height + ")");
       if (probeSeen) {
         scale = probeStageX / 200;
         scaleMeasured = true;

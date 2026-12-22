@@ -1057,7 +1057,7 @@
 | 实测 | 构建 exit 0；运行 `headless: screens=1 bounds=0,0,0,0 visible=0x0 colorDepth=32` / `headless: ok`；剪贴板明确报 `not implemented by this build: Clipboard.setData (this build has no clipboard backend; the value stays in the Clipboard object)` ⇒ **诚实答复，不静默降级** |
 | 状态 | ✅ 已修；钉 `as3compiler/test/unit/ios.ts` 2 条（ios 组 36 → 38） |
 
-### G57 —— iOS 窗口臂**舞台尺寸取描述符而非屏幕** ⇒ 舞台小于屏幕的设备上**右/下留黑边**（AIR 在 iOS 上舞台即屏幕）—— ⚠️ **已实测，未修**
+### G57 —— iOS 窗口臂**舞台尺寸取描述符而非屏幕** ⇒ 舞台小于屏幕的设备上**右/下留黑边**（AIR 在 iOS 上舞台即屏幕）—— ✅ **已修（上游 `as3compiler`）**
 
 > G55 的「遗留」行当时就写明「舞台尺寸仍来自描述符而非屏幕 —— **单列一条**，与本条（上屏几何）无关」。本条即那条：G55 修好上屏几何之后，它才第一次**看得见**（此前表现为「顶部被裁」，被误归到几何问题里）。
 
@@ -1066,11 +1066,13 @@
 | 现象 | 描述符舞台小于设备屏幕时，帧按 1:1 钉在左上角，**右侧与下方是纯黑**。真机 iPhone 17 Pro Max（屏幕 440×956）跑 `ui-demo/ios-touch-demo`（描述符 402×874）：实测像素边界 **x=402pt / y=874pt 起全黑**（`ios-touch.device.png`，1320×2868）。模拟器 iPhone 16 Pro（屏幕 402×874 = 舞台）**无黑边** |
 | 排除链（都实测过） | ① 不是坐标换算：同一条 tour 实测 `scale stage/window = 0.9999999842047691`（G55 修好后触摸与上屏都是 1:1）；② 不是安全区：`Screen.safeArea = 0,62,440,860` 已如实桥接、`env safeArea=62/0/34/0`；③ 不是系统把窗口缩小了：`Screen.mainScreen.bounds = 0,0,440,956` 就是全屏，黑边恰好从舞台右/下缘起算 |
 | 根因 | `stage.stageWidth/Height` 仍取描述符宽高，层按帧尺寸上屏（G55 的显式几何），屏幕剩余部分**没有任何像素来源** ⇒ 黑 |
-| AIR 口径 | AIR 在 iOS 上**舞台即屏幕**。`as3compiler/docs/zh-cn/ios.md` §8「已知缺口」已列这一条，标「未立项」 |
-| 库侧现状（无需绕路） | `ios-touch-demo` 的 `Main.as` 已按 `Screen` 读真值（insets / 密度），但**根容器尺寸写死 402×874**（`TouchView.ROOT`）。编译器修好后应改为由 stage/screen 推导，否则换更大的屏仍是黑边 |
-| 建议修法（编译器侧） | iOS 窗口臂按 `UIScreen` / `UIWindowScene` 的 bounds 定舞台尺寸（对齐 AIR），层/窗口铺满屏幕；描述符宽高只作「取不到屏幕尺寸时」的兜底。**不得**静默改语义：桌面与 web 臂的描述符语义不变 |
-| 证据 | `ui-demo/ios-touch-demo/ios-touch.device.png`（真机，含黑边）、`ios-touch.device.console.txt`（`screen bounds=0,0,440,956` / `stage 402x874` / `scale … = 0.9999999842047691`）、`ios-touch.png`（模拟器，无黑边） |
-| 状态 | ⚠️ **已实测，未修**（编译器侧）；本条只登记，不改 `as3compiler/` |
+| AIR 口径 | AIR 在 iOS 上**舞台即屏幕**。`as3compiler/docs/zh-cn/ios.md` §5 末段已改写为「已修」，§8 的缺口条目同步划掉 |
+| 修法（已实施，编译器侧） | 初始窗口的逻辑尺寸在 iOS 上改取 `UIScreen.bounds`（点、当前接口方向）：`vendor/ios_present.mm` 新增 `ios_screen_bounds`，`vendor/window_glue.cc` 新增 `sk_window_stage_size`（**仅 `ASC_IOS`** 改写这一对，其余平台与取不到屏幕时答 0、**不动调用者的数**），`src/runtime.ts` 的 `as_window_initial_stage_size` 包一层（无窗口后端 / 纯 C 各有 0 桩），`src/emit.ts` 的 `Stage_showWindow` 在记下 `design_w/h` **之后**、定 `w->lw/lh` **之前**用它。描述符宽高仍是 design 尺寸与兜底；**桌面 / web / 纯 C 的描述符语义不变**（web 胶水提供同名符号并答 0） |
+| 舞台坐标系（口径澄清） | 舞台尺寸仍由 `scaleMode` 决定：noScale ⇒ 舞台就是屏幕（1:1）；showAll ⇒ 仍是描述符 design 尺寸、内容按 `min(lw/dw, lh/dh)` 铺满。**两者都不再有黑边**。本 demo 显式声明 `NO_SCALE` + `TOP_LEFT`（它要量真实手机几何），根容器与 `navHeight()` 都改为从屏幕推导 |
+| 实测（修后） | 真机 iPhone 17 Pro Max（屏幕 440×956）：`stage 440x956`、`scale stage/window = 1.0000000298`、tour **PASS 24 checks**（多一条「舞台 == 屏幕」断言）；`--standard` 臂同样 PASS。截屏右/下边缘采样 **0/40 黑**（`edge-check.cjs`；修前 standard 口径 x≥402 pt / y≥874 pt 全黑）。模拟器（屏幕 402×874 = 描述符）两种口径均 PASS 24 |
+| 回归 | 上游 `node test.ts` **370/370 examples + 416/416 单元组**；`as3compiler/test/unit/ios.ts` 新增 6 条不变量（含「纯 C 运行时必须有 0 桩」——缺它全量 examples 编译不过，已实测踩过）；`test/unit/platform.ts` 的 seam 对称钉要求 web 胶水提供同名符号（已补） |
+| 证据 | `ui-demo/ios-touch-demo/ios-touch.device.png` + `.console.txt`（真机 high）、`ios-touch.device.standard.png` + `.console.txt`（真机 standard）、`ios-touch.png` / `ios-touch.standard.png`（模拟器两口径）、`edge-check.cjs` |
+| 状态 | ✅ **已修**（编译器侧，随本仓一起推送）；库侧 demo 已改为由屏幕推导 |
 
 ### G58 —— iOS 窗口臂**高分辨率没接上**：默认 1x 光栅被 CoreAnimation 放大 3 倍（模糊），而 `Screen.contentsScaleFactor` 仍答 3；开 `high` 则**上屏几何与触摸/命中都不自洽** —— ✅ **已修（上游 `e453999`）**
 
@@ -1084,7 +1086,7 @@
 | 修法（上游 `e453999`） | 帧画到**自建 sublayer**（显式 `frame` 用点、`contentsScale` = 光栅 scale、`masksToBounds = NO`），**绝不写宿主视图几何**；`window_glue.cc` 在帧像素尺寸确立处记 `c->scale`（帧像素 == 窗口像素 ⇒ 按窗口逻辑宽；否则 `pw / w`；resize 后用 `do_resize` 量出的那一对），呈现时直接取它。单元钉子换成新不变量（sublayer 点几何 + contentsScale、不得写根 layer 几何、scale 两种口径、呈现时不得反推 scale） |
 | 修后实测 | 模拟器（帧 1206×2622）：无 `s3d_trace resize`、触摸往返 1.0、tour **PASS 11**；标题边峰值 231 / 0 个中间像素（1x 时 78 / 6 个）。真机（iPhone 17 Pro Max，帧 1320×2868）：标题边平均中间像素 1.49、峰值 229、触摸往返 1.0、tour **PASS 11**。上游全量 `node test.ts` 416/416 |
 | 库侧现状 | demo 的 `app.xml` 写 `requestedDisplayResolution=high`；kit 侧按 `pixelRatio` 做的设备像素计算**只在写 `high` 时**与光栅自洽（不写 `high` 时 `Screen.contentsScaleFactor` 仍如实答 3） |
-| 与 G57 的关系 | high 下帧是**窗口尺寸**的，窗口臂按 `pw / w` 把描述符舞台铺满窗口 ⇒ **high 下看不到 G57 的右/下黑边**；standard 口径下帧仍是舞台尺寸，黑边照旧，G57 仍未修 |
+| 与 G57 的关系 | 修 G58 时 high 下帧是**窗口尺寸**的，窗口臂按 `pw / w` 把描述符舞台铺满窗口 ⇒ high 下先看不到 G57 的右/下黑边；standard 口径下帧仍是舞台尺寸，黑边照旧。**G57 现已单独修好**（舞台取屏幕），两种口径都不再有黑边 |
 | 证据 | 修复前：`ios-touch.highres.console.txt` / `ios-touch.highres.png`；修复后：`ios-touch.png` / `ios-touch.console.txt`（模拟器 high）、`ios-touch.device.png` / `ios-touch.device.console.txt`（真机 high）、`ios-touch.1x.png`（不写 high 的对照） |
 | 状态 | ✅ **已修**（上游 `e453999`，编译器侧）；本条关闭 |
 

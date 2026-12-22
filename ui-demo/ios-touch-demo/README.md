@@ -33,10 +33,17 @@ asaot.ui 的手机骨架（`appBar` + `navStack` + `tabBar` + 可拖动 `scrollV
 ```bash
 node run-ios.cjs                 # 模拟器：构建 → 安装 → 捕获 console → 截图
 node run-ios.cjs --device        # 真机：构建 → 签名 → 安装 → 捕获 console
+node run-ios.cjs --standard      # 同上，但去掉 <requestedDisplayResolution>high
 node run-ios.cjs --build-only    # 只构建（不需要宿主）
 node run-ios.cjs --keep          # 跑完不结束 app（手动接着点）
 node run-ios.cjs --timeout 60    # 等 verdict 的秒数（默认 40）
 ```
+
+`--standard` 与 `--device` 可叠加（`node run-ios.cjs --device --standard`）：它把描述符里的
+`<requestedDisplayResolution>high</requestedDisplayResolution>` 去掉后另建一个描述符与产物
+（bundle id `com.example.iostouchappstd`），证据写 `*.standard.png` / `*.standard.console.txt`，
+不覆盖 high 的那一对。G57 的黑边是 **standard 口径**的症状（high 的帧是窗口尺寸，本来就铺满），
+所以这条臂是验证舞台尺寸的唯一手段。
 
 产物：模拟器 `ios-touch.png` + `ios-touch.console.txt`，真机 `ios-touch.device.png` +
 `ios-touch.device.console.txt`（两套各自配套，互不覆盖）。真机截屏走
@@ -106,9 +113,11 @@ G54/G55/G56），`run-ios.cjs` 现在是**纯 `--air-app` + `--target ios --ios-
 `safeArea=62/0/34/0`、`pixelRatio=3`，`appBar({ safeArea: "top" })` 因此真的把标题推到刘海
 之下 —— 不再是「如实答 0」。
 
-真机屏幕是 440×956 而描述符舞台是 402×874：帧按 1:1 钉在左上角，**右侧 38pt、下方 82pt 是黑边**
-（实测像素边界 x=402 / y=874）。这是编译器「舞台尺寸取描述符而非屏幕」的缺口，已登记为
-[`compiler-gaps.md`](../../compiler-gaps.md) 的 **G57**。
+真机屏幕是 440×956 而描述符写的是 402×874：修之前帧按 1:1 钉在左上角，**右侧 38pt、下方 82pt 是
+黑边**（实测像素边界 x=402 / y=874）。这是编译器「舞台尺寸取描述符而非屏幕」的缺口，登记为
+[`compiler-gaps.md`](../../compiler-gaps.md) 的 **G57** —— **现已修复**：初始窗口的逻辑尺寸在
+iOS 上取 `UIScreen.bounds`，本 demo 报 `stage 440x956` = 屏幕，tour 多一条断言专门钉它，
+两种分辨率口径的截屏右/下边缘采样均为 **0/40 黑**（`edge-check.cjs`）。
 
 ### 3. 手势仍不做
 
@@ -151,14 +160,21 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 | appBar 标题边 | 峰值对比 **78**、**6 个中间像素** | 模拟器峰值 **231**、**0 个**；真机平均 **1.49** 个、峰值 229 |
 | `s3d_trace resize` | 无 | 无（修前每帧发散） |
 | 触摸往返 | 1.0 | 1.0（修前 1.0011） |
-| tour | PASS 11 checks | **PASS 23 checks**（两个宿主；11 是加展示页之前的数） |
+| tour | PASS 24 checks | **PASS 24 checks**（两个宿主；含 G57 的「舞台 == 屏幕」断言） |
 
 不写 `high` 仍是 AIR 的 standard 口径（1 pt = 1 px），清晰度差别是设计使然；`Screen.contentsScaleFactor`
 照旧如实答 **3**（`env pixelRatio=3`），库侧按设备像素算的东西**只在写 `high` 时与光栅自洽**。
 
-**high 下看不到 G57 的黑边。** high 的帧是**窗口尺寸**的，窗口臂按 `pw / w` 把描述符舞台铺满它
-（真机 402×874 的舞台按 3.28 铺满 440×956 的窗口），所以右/下黑边在 high 下消失；standard 口径
-下帧仍是舞台尺寸，黑边照旧（G57 仍未修）。
+**G57 已修：舞台即屏幕（两种口径都不再有黑边）。** 编译器现在按 `UIScreen.bounds` 定初始窗口的
+逻辑尺寸（描述符宽高仍是 design 尺寸与兜底）。真机 iPhone 17 Pro Max 实测：`stage 440x956`、
+`scale stage/window = 1.0`、tour **PASS 24 checks**；`--standard` 臂同样 PASS，截屏右/下边缘
+0/40 黑（修前 standard 口径 x≥402 pt / y≥874 pt 全黑）。
+
+**本 demo 显式声明 `NO_SCALE` + `TOP_LEFT`**（AIR 默认是 `showAll`）：这个应用要量的是**真实手机
+几何**，所以舞台坐标系必须就是屏幕。showAll 会保留描述符的 402×874 作为坐标系、再把内容按
+`min(lw/dw, lh/dh)` 放大铺满（真机 1.094x）—— 那正是这个 demo 要测的东西被缩放掉。根容器尺寸也
+不再写死：`TouchView.rootStyle()` 与 `navHeight()` 都从屏幕推导，换更大的屏不会再出现「舞台
+铺满、布局没跟上」。
 
 ## 两个展示页：Controls / Contacts
 

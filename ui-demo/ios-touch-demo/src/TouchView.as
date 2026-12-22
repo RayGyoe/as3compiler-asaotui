@@ -14,10 +14,17 @@ package iostouch {
   public class TouchView extends View {
     private var host:Main;
 
-    private static const ROOT:StyleRefinement = StyleRefinement.from({
-      flexDirection: "column", size: [402, 874],
-      background: 0xF5F5F7, text: { fontSize: 14, color: 0x111827 }
-    });
+    // The root's size is DERIVED, not remembered: on iOS the stage IS the screen
+    // (compiler G57), so a 440x956 phone must lay out for 440x956. The hardcoded
+    // 402x874 this used to carry left the right 38pt and the bottom 82pt of such a
+    // phone empty even after the compiler started sizing the stage from the screen.
+    // Built per render because a `static const` cannot read the host.
+    private function rootStyle():StyleRefinement {
+      return StyleRefinement.from({
+        flexDirection: "column", size: [host.stageW, host.stageH],
+        background: 0xF5F5F7, text: { fontSize: 14, color: 0x111827 }
+      });
+    }
     private static const PAGE:StyleRefinement = StyleRefinement.from({
       flexDirection: "column", flexGrow: 1, padding: 12, gap: 10,
       background: 0xFFFFFF
@@ -56,13 +63,13 @@ package iostouch {
       this.host = host;
     }
 
-    // 874 (the root's fixed size) minus both bars at their default barHeight (56)
-    // minus whatever `safeArea: "top"` / `"bottom"` fold into them as PADDING. A
+    // The stage's height minus both bars at their default barHeight (56) minus
+    // whatever `safeArea: "top"` / `"bottom"` fold into them as PADDING. A
     // hardcoded 762 would push the tab bar off the bottom of the screen on a
     // notched device: measured on the iPhone 16 Pro simulator the insets are 62
     // top / 34 bottom, so the column is 874 - (56+62) - (56+34) = 666.
     private function navHeight():Number {
-      return 874 - (56 + host.safeTop) - (56 + host.safeBottom);
+      return host.stageH - (56 + host.safeTop) - (56 + host.safeBottom);
     }
 
     override public function render():Node {
@@ -110,7 +117,7 @@ package iostouch {
       var controls:Node = Widgets.controls(host);
       var people:Node = Widgets.people(host);
 
-      return column({ key: "root", style: ROOT }, [
+      return column({ key: "root", style: rootStyle() }, [
         appBar({ key: "bar", safeArea: "top", title: "asaot.ui touch" }),
         // The stack needs a size OF ITS OWN (NavStackNode's header says so, and the
         // navstack probe passes an explicit one): a page is an absolute inset-0
