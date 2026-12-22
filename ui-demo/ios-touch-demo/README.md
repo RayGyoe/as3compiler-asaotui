@@ -191,8 +191,11 @@ x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: 
 | **编译器**（[`compiler-gaps.md`](../../compiler-gaps.md) **G59**，✅ 已修） | 三层嵌套闭包（方法 → 闭包 → 闭包 → 闭包，且最内层捕获中间闭包的局部）**编译不过**：`undefined variable 'cellN'`。根因是后代 cell 的指针被向上传播、越过了拥有它的函数体 | `emit.ts` 的 `buildVarCells()` Pass B 加「只沿拥有者向下穿」的过滤；`examples/reg-closure-ref.as` 新增第 9 段；上游全量 `node test.ts` **416/416** |
 | **kit**（`STATUS.md` §3.3 第 **31** 条） | 触摸下**滑块按下去恒跳到 0**、**列表点哪行都只选第一行**：`Slider`/`RangeSlider`/`ColorWheel`/`ScrollView` 滚动条/`List` 读 `e.stageX`/`e.stageY`，而指针路由合成的 `MouseEvent` **没有 stage 坐标**（只读、构造器留 0）；`List` 读的 `e.localY` 又是**目标相对**的，而触摸命中的常是行的子节点 | 新增 `UiNode.localPointOf(e)`（目标相对坐标 → 全局 → 本节点坐标系，`TableWidget` 原来的私有 `localOf` 就是它），六个 widget 统一改走它 |
 
-**kit 侧这条目前只有本 demo 的 tour 当钉子**（`list row 0 -> 2`、`slider vol 0.4 -> 0.75`，
-两个宿主）—— 既有探针派发的都是 stage 坐标正确的真鼠标事件，或只点绑定控件。
+**kit 侧已补专门的探针** [`probes/widgets/pointer-local`](../../probes/widgets/pointer-local)
+（`tools/gates.cjs` 已注册；变异 `mutation.cjs` **6/6**，含「只回退拖动那一半」）：
+合成 touch 驱动滑块**按下 + 拖动**、range slider、列表两次点击（**先断言 `pickAt` 落在
+子节点上** —— 标签与徽标各一次，否则测的是列表自己的 backing），外加一条**真鼠标**对照臂。
+行为面另有本 demo 的 tour（`list row 0 -> 2`、`slider vol 0.4 -> 0.75`，两个宿主）。
 
 ## 目录
 

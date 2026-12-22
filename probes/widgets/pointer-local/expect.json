@@ -1,0 +1,31 @@
+{
+  "_comment": "HAND-COMPUTED expectations for probes/widgets/pointer-local/Main.as. Never regenerate these by running the probe.",
+  "_derivation": {
+    "geometry": "Window 240x300. Root is a column, padding 10, gap 8, alignItems flex-start, so every child starts at x=10 and they stack downward. sl is size [220,40] -> 10,10,220,40. rs is size [220,40] after sl + gap 8 -> 10,58,220,40. list is size [220,90] after rs + gap 8 -> 10,106,220,90; its three rows are stamped at 30pt by itemHeight (each row is also size [220,30]), so r0/r1/r2 sit at y 106 / 136 / 166.",
+    "state_at_finish": "The last slider interaction is the real-mouse arm, which leaves the value at 0.60; the last list interaction is the badge tap, which selects row 0; the pointer is parked at (5,290) so nothing is hovered.",
+    "points": [
+      "(70,42): SliderWidget paints the track across the node's full width with its top at absH-12 = 28 (stage 38) and a height of 8, so y=42 is its middle. The accent fill spans local 0..132 (0.60 * 220) => stage 10..142, and local x=60 is inside it -> accent #2563eb.",
+      "(190,42): the same band at local x=180, past the fill (132) and past the knob (centre 132, radius 7) -> the bare groove #e5e7eb.",
+      "(120,120): inside row 0 (stage y 106..136), in the empty stretch between the label's ink (starts at x=18) and the badge at the row's right end. The rows are transparent, so the list's selection band (accentSoft #dbeafe) shows through.",
+      "(120,180): inside row 2 (stage y 166..196), which is NOT selected, so the list's own white box shows."
+    ],
+    "not_pinned": "The coordinate conversion itself is asserted inside Main.as and reported through <OUT>.done (the values a press produced, the selected row, and the pick that proves the target really was a CHILD). Those are STATE, not geometry; the rects above exist so the aim points in the probe can be checked against hand arithmetic."
+  },
+  "w": 240,
+  "h": 300,
+  "rects": {
+    "root": [0, 0, 240, 300],
+    "sl": [10, 10, 220, 40],
+    "rs": [10, 58, 220, 40],
+    "list": [10, 106, 220, 90],
+    "r0": [10, 106, 220, 30],
+    "r1": [10, 136, 220, 30],
+    "r2": [10, 166, 220, 30]
+  },
+  "points": [
+    { "x": 70, "y": 42, "rgb": "#2563eb" },
+    { "x": 190, "y": 42, "rgb": "#e5e7eb" },
+    { "x": 120, "y": 120, "rgb": "#dbeafe" },
+    { "x": 120, "y": 180, "rgb": "#ffffff" }
+  ]
+}

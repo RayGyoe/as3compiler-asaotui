@@ -606,6 +606,20 @@ const PROBES = ['widgets/chip', 'widgets/form', 'widgets/display', 'widgets/nav'
                  // 6/6 -- including the one that removes the sub-step slop veto, which
                  // stayed green until the release path stopped re-deciding it.
                  'widgets/pointer-touch',
+                 // `pointer-local` is the 2026-12-22 phone-demo report: on a touch
+                 // device the slider jumped to 0 on every tap and the list selected row
+                 // 0 whatever row was touched. Both are one root cause -- a router-built
+                 // MouseEvent has NO stageX/stageY (read-only, constructor leaves 0) and
+                 // its localX/localY are TARGET-relative, while a touch is picked on the
+                 // deepest node (a row's label, a row's badge). This gate pins the one
+                 // rule that fixes it, `UiNode.localPointOf`: slider press + drag, range
+                 // slider, two list taps on two different CHILD kinds (the pick is
+                 // asserted first, so the probe cannot pass by measuring the list's own
+                 // backing), and a REAL-mouse arm so the desktop path cannot regress
+                 // behind the fix. Teeth: probes/widgets/pointer-local/mutation.cjs 6/6,
+                 // including the one that reverts ONLY the drag path -- a probe that only
+                 // taps stays green there.
+                 'widgets/pointer-local',
                  // `touch-scroll` is MOBILE.md M1 (S1/S2): a synthesized touch series
                  // DRAGS a viewport -- 1:1 follow, the press withdrawn without a click,
                  // the axis locked once, and a coast that integrates wall-clock dt.

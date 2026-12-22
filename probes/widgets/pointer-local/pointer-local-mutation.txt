@@ -1,0 +1,29 @@
+baseline (unmutated): RESULT: PASS
+
+M1  CAUGHT  THE POINT IS NEVER LIFTED OUT OF THE TARGET: a tap on a row's label keeps the label's own y, which is inside the FIRST row's band, so the list selects row 0 whatever row was touched
+     verdict: RESULT: FAIL
+     FAIL  program verdict: FAIL a tap on row 1's LABEL selected row 0;
+     restore: byte-identical (96dd08d1b99d1401)
+M2  CAUGHT  THE POINT IS BUILT FROM stageX/stageY: a MouseEvent the router builds by hand has neither (they are read-only and the constructor leaves them 0), so every touch lands on the origin
+     verdict: RESULT: FAIL
+     FAIL  program verdict: FAIL a touch at 75% of the track left the slider at 0; a drag from 25% to 60% left the slider at 0; the drag reported no value change; a touch at 10% left the low thumb at 0; a REAL mouse press at 25% left the slider at 0.29545454545454547; the slider did not return to 60% for the screenshot (0.6454545454545455);
+     restore: byte-identical (96dd08d1b99d1401)
+M3  CAUGHT  THE SLIDER READS THE STAGE POINT AGAIN (both sites): the press and the drag clamp to 0
+     verdict: RESULT: FAIL
+     FAIL  program verdict: FAIL a touch at 75% of the track left the slider at 0; a drag from 25% to 60% left the slider at 0; the drag reported no value change;
+     restore: byte-identical (a3cbb47dcb47ce37)
+M4  CAUGHT  THE LIST READS e.localY AGAIN: it is target-relative, so a tap on a row's label or badge maps into the first row and the selection never moves
+     verdict: RESULT: FAIL
+     FAIL  program verdict: FAIL a tap on row 1's LABEL selected row 0;
+     restore: byte-identical (a7354ee3317bbfdb)
+M5  CAUGHT  THE RANGE SLIDER READS THE STAGE POINT AGAIN (both sites): a press at 10% snaps the low thumb to 0
+     verdict: RESULT: FAIL
+     FAIL  program verdict: FAIL a touch at 10% left the low thumb at 0;
+     restore: byte-identical (059fa188ddb5a4ae)
+M6  CAUGHT  ONLY THE DRAG PATH GOES BACK: the press still lands at 25%, and the MOVE -- delivered on the node under the finger, not on the slider -- pulls the value to 0. A probe that only taps would stay green here
+     verdict: RESULT: FAIL
+     FAIL  program verdict: FAIL a drag from 25% to 60% left the slider at 0;
+     restore: byte-identical (a3cbb47dcb47ce37)
+
+MUTATION pointer-local: 6/6 caught, 0 problem(s)
+RESULT: PASS
