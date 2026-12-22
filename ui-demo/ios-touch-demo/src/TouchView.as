@@ -28,8 +28,15 @@ package iostouch {
     private static const SW:StyleRefinement = StyleRefinement.from({
       size: [pct(1), 44], background: 0xE5E7EB, borderRadius: 10
     });
+    // `width: pct(1)` is NOT optional here. ScrollViewWidget.measure pins an
+    // auto-width scroll view to DEFAULT_W (200pt) with `setPointSize`, so it never
+    // takes the column's stretch -- measured on both hosts before this line: the
+    // list rendered 200pt wide inside a 378pt column, with its scrollbar parked in
+    // the middle of the screen (bar x = viewportX 12 + 200 - thickness 10 = 202).
+    // Every existing scrollView probe passes an explicit `size`, so nothing in the
+    // kit's own suite covers the auto-width case.
     private static const SV:StyleRefinement = StyleRefinement.from({
-      flexGrow: 1, background: 0xF9FAFB, borderRadius: 10
+      width: pct(1), flexGrow: 1, background: 0xF9FAFB, borderRadius: 10
     });
     private static const ROW:StyleRefinement = StyleRefinement.from({
       size: [pct(1), 44], background: 0xFFFFFF, borderBottom: 1, borderColor: 0xE5E7EB

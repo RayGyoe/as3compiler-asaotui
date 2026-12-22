@@ -1057,6 +1057,21 @@
 | 实测 | 构建 exit 0；运行 `headless: screens=1 bounds=0,0,0,0 visible=0x0 colorDepth=32` / `headless: ok`；剪贴板明确报 `not implemented by this build: Clipboard.setData (this build has no clipboard backend; the value stays in the Clipboard object)` ⇒ **诚实答复，不静默降级** |
 | 状态 | ✅ 已修；钉 `as3compiler/test/unit/ios.ts` 2 条（ios 组 36 → 38） |
 
+### G57 —— iOS 窗口臂**舞台尺寸取描述符而非屏幕** ⇒ 舞台小于屏幕的设备上**右/下留黑边**（AIR 在 iOS 上舞台即屏幕）—— ⚠️ **已实测，未修**
+
+> G55 的「遗留」行当时就写明「舞台尺寸仍来自描述符而非屏幕 —— **单列一条**，与本条（上屏几何）无关」。本条即那条：G55 修好上屏几何之后，它才第一次**看得见**（此前表现为「顶部被裁」，被误归到几何问题里）。
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 描述符舞台小于设备屏幕时，帧按 1:1 钉在左上角，**右侧与下方是纯黑**。真机 iPhone 17 Pro Max（屏幕 440×956）跑 `ui-demo/ios-touch-demo`（描述符 402×874）：实测像素边界 **x=402pt / y=874pt 起全黑**（`ios-touch.device.png`，1320×2868）。模拟器 iPhone 16 Pro（屏幕 402×874 = 舞台）**无黑边** |
+| 排除链（都实测过） | ① 不是坐标换算：同一条 tour 实测 `scale stage/window = 0.9999999842047691`（G55 修好后触摸与上屏都是 1:1）；② 不是安全区：`Screen.safeArea = 0,62,440,860` 已如实桥接、`env safeArea=62/0/34/0`；③ 不是系统把窗口缩小了：`Screen.mainScreen.bounds = 0,0,440,956` 就是全屏，黑边恰好从舞台右/下缘起算 |
+| 根因 | `stage.stageWidth/Height` 仍取描述符宽高，层按帧尺寸上屏（G55 的显式几何），屏幕剩余部分**没有任何像素来源** ⇒ 黑 |
+| AIR 口径 | AIR 在 iOS 上**舞台即屏幕**。`as3compiler/docs/zh-cn/ios.md` §8「已知缺口」已列这一条，标「未立项」 |
+| 库侧现状（无需绕路） | `ios-touch-demo` 的 `Main.as` 已按 `Screen` 读真值（insets / 密度），但**根容器尺寸写死 402×874**（`TouchView.ROOT`）。编译器修好后应改为由 stage/screen 推导，否则换更大的屏仍是黑边 |
+| 建议修法（编译器侧） | iOS 窗口臂按 `UIScreen` / `UIWindowScene` 的 bounds 定舞台尺寸（对齐 AIR），层/窗口铺满屏幕；描述符宽高只作「取不到屏幕尺寸时」的兜底。**不得**静默改语义：桌面与 web 臂的描述符语义不变 |
+| 证据 | `ui-demo/ios-touch-demo/ios-touch.device.png`（真机，含黑边）、`ios-touch.device.console.txt`（`screen bounds=0,0,440,956` / `stage 402x874` / `scale … = 0.9999999842047691`）、`ios-touch.png`（模拟器，无黑边） |
+| 状态 | ⚠️ **已实测，未修**（编译器侧）；本条只登记，不改 `as3compiler/` |
+
 ---
 
 ## 2 不是缺口：已澄清 / 已关闭

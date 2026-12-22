@@ -15,7 +15,7 @@ asaot.ui 的手机骨架（`appBar` + `navStack` + `tabBar` + 可拖动 `scrollV
 
 1. **编译器的真实触摸链路** —— 这正是关闭 **G5** 所需的那一半（kit 的 `pointer-touch` /
    `touch-scroll` 探针一直明说它们用的是**合成**事件、验证的是路由语义而非平台输入）；
-2. **手机 shell 的平台事实**（`MobileEnv`：无 hover、声明触摸、安全区如实答 0）；
+2. **手机 shell 的平台事实**（`MobileEnv`：无 hover、声明触摸、**从 `Screen` 实测的安全区与密度**）；
 3. **手机骨架**：`appBar` + `navStack` + `tabBar`（MOBILE.md C1/C2/C3，桌面 demo 从不
    这样组合，因为桌面窗口没有返回栈）；
 4. **手指拖动滚动**：按压延迟、slop、1:1 跟随、惯性与回弹。
@@ -30,8 +30,9 @@ node run-ios.cjs --keep          # 跑完不结束 app（手动接着点）
 node run-ios.cjs --timeout 60    # 等 verdict 的秒数（默认 40）
 ```
 
-产物：`ios-touch.png` + `ios-touch.console.txt`（**模拟器**那次，配套），`ios-touch.device.console.txt`
-（**真机**那次的 console；真机无截图通道，画面靠目视）。
+产物：模拟器 `ios-touch.png` + `ios-touch.console.txt`，真机 `ios-touch.device.png` +
+`ios-touch.device.console.txt`（两套各自配套，互不覆盖）。真机截屏走
+`devicectl device capture screenshot`（实测 1320×2868）。
 
 **脚本自己负责启动**，因为编译器的 `--target ios --ios-window` 是 **detached** 启动
 （UIKit app 永不退出，`--console` 会一直等），而窗口臂没有文本视图 —— tour 的 `trace()`
@@ -47,19 +48,22 @@ node run-ios.cjs --timeout 60    # 等 verdict 的秒数（默认 40）
 
 ```
 iostouch: stage 402x874
-iostouch: caps maxTouchPoints=0 supportsTouchEvents=false supportsGestureEvents=false
-          supportedGestures=null touchscreenType=none inputMode=touchPoint
-iostouch: env hasTouch=true hasHover=false pixelRatio=1 safeArea=0/0/0/0 appHasHover=false
-iostouch: scale stage/window = 0.9999999842047691   (模拟器)
-iostouch: scale stage/window = 0.9142259686686504   (真机：窗口 440 vs stage 402)
-iostouch: tap -> clicks=1 router press=2 taps=2 lastTap=button[btn]
-iostouch: drag moved offsetY 0 -> 280.3 (maxOffsetY=725.5 dragStarts=1 dragMoves=1 dragEnds=1)
+iostouch: caps maxTouchPoints=0 supportsTouchEvents=true supportsGestureEvents=false
+          supportedGestures=null touchscreenType=finger inputMode=touchPoint
+iostouch: screen bounds=0,0,402,874 safeArea=0,62,402,778 contentsScaleFactor=3   (模拟器)
+iostouch: screen bounds=0,0,440,956 safeArea=0,62,440,860 contentsScaleFactor=3   (真机)
+iostouch: env hasTouch=true hasHover=false pixelRatio=3 safeArea=62/0/34/0 appHasHover=false
+iostouch: scale stage/window = 0.9999999842047691   (两个宿主都是 1:1)
+iostouch: tap -> clicks=2 router press=2 taps=2 lastTap=button[btn]
+iostouch: drag moved offsetY 0 -> 280.3 (maxOffsetY=821.5 dragStarts=1 dragMoves=1 dragEnds=1)
 iostouch: PASS 11 checks
 ```
 
 **scale 是测出来的，不是写死的。** `Stage.dispatchTouch` 收的是**窗口像素**，而 tour 要
-按 stage 坐标瞄准节点 —— 模拟器两者 1:1，真机是 0.914。tour 先注入一次探测触摸、读回引擎
-自己算出的 `stageX`，用比值换算；这个比值本身也是对「窗口→舞台换算」的一次检查。
+按 stage 坐标瞄准节点。tour 先注入一次探测触摸、读回引擎自己算出的 `stageX`，用比值换算；
+这个比值本身也是对「窗口→舞台换算」的一次检查。它现在两个宿主都是 1:1 —— 真机曾经是 0.914
+（窗口 440 vs stage 402），那是 G55 上屏几何修好之前的事，所以这条断言留着比值范围检查，
+而不是假设 1。
 
 ## 触摸是「真实链路」但不是「人手」
 
@@ -67,36 +71,43 @@ iostouch: PASS 11 checks
 所以整条路径都真的跑了：glue 的归一化→窗口换算、主触点闩锁、`on_touch` 路由、命中测试、
 `TouchEvent` 构造，以及 kit 的 `PointerRouter` / `TouchScrollable`。
 
-但它**不是人手触摸**：`simctl` 与 `devicectl` 都无法在 OS 层注入触摸（那需要 XCUITest），
-`devicectl` 也没有截图通道（真机画面靠目视）。所以真机这一格验证的是「代码在真机 ABI 上
-跑通同一条链路」，不是「手指点上去的手感」。
+但它**不是人手触摸**：`simctl` 与 `devicectl` 都无法在 OS 层注入触摸（那需要 XCUITest）。
+所以真机这一格验证的是「代码在真机 ABI 上跑通同一条链路」，不是「手指点上去的手感」。
+编译器侧已用 XCUITest 在真机上实测过单点 / 拖拽 / 两指（`docs/zh-cn/ios.md` §7），但那跑的是
+编译器自己的探针，不是这个应用 —— **本应用的人手触摸仍未实测**。
 
 ## 必须知道的三件事
 
-### 1. 两个编译器缺口（绕路已实装，缺口已登记）
+### 1. 编译器缺口已全部修好，绕路已退役
 
-`applyIosWindowedArm` 让**任何画文字的 iOS 窗口臂构建**都失败，`run-ios.cjs` 里有两个
-绕路。**它们是绕路，不是修** —— 详见 [`compiler-gaps.md`](../../compiler-gaps.md) 的
-**G52**（`cfg.sources` 覆盖丢掉 `skia_text_glue.cc`）与 **G53**（`cfg.defines` 未清洗，
-`ASC_HAVE_CURL` 留存而 iOS 无 curl 树）。
+`applyIosWindowedArm` 曾让**任何画文字的 iOS 窗口臂构建**都失败（G52/G53），安全区也没有真值
+（G54）。这些都已在编译器侧修复（`cc2b3dc` = G52+G53；`a0a1276` + `0aaf471` + `8ee13e8` =
+G54/G55/G56），`run-ios.cjs` 现在是**纯 `--air-app` + `--target ios --ios-window`**，零绕路：
+脚本头部只留下「为什么曾经需要绕路」的说明，共享依赖树里的
+`libastextglue-asaotui-workaround.a` 也已删除。若缺口回归，构建会**响亮失败**而不是静默降级。
 
-其中一个绕路会往**共享依赖树**里放文件：
-`build-tools/skia-src/out/ios-arm64{,-sim}/libastextglue-asaotui-workaround.a`。
-文件名带标记，编译器修好 G52 后直接 `rm` 即可，不会误删真 Skia 归档。
+### 2. 安全区与密度是实测值
 
-### 2. 安全区目前是 0（不是 bug，是如实）
+`MobileEnv` 的 insets 与 `pixelRatio` 来自编译器桥接的 `Screen.safeArea` /
+`Screen.contentsScaleFactor`（UIKit `safeAreaInsets` / `UIScreen.scale`）：两个宿主都读到
+`safeArea=62/0/34/0`、`pixelRatio=3`，`appBar({ safeArea: "top" })` 因此真的把标题推到刘海
+之下 —— 不再是「如实答 0」。
 
-`MobileEnv` 的 `safeArea` 默认全 0，因为 iOS 窗口臂**没有把 `safeAreaLayoutGuide` 桥接给
-AS3**（G54）。截图里能看到后果：appBar 标题贴在状态栏区域。
-
-硬编一个现代 iPhone 的 `(47, 0, 34, 0)` 会更糟 —— 在没有刘海的设备上凭空多出内边距，
-而且**静默**。所以答 0 并写明原因；`appBar({ safeArea: "top" })` 这个 opt 已经接好，
-编译器一旦桥接真值就自动生效，**库侧零改动**。
+真机屏幕是 440×956 而描述符舞台是 402×874：帧按 1:1 钉在左上角，**右侧 38pt、下方 82pt 是黑边**
+（实测像素边界 x=402 / y=874）。这是编译器「舞台尺寸取描述符而非屏幕」的缺口，已登记为
+[`compiler-gaps.md`](../../compiler-gaps.md) 的 **G57**。
 
 ### 3. 手势仍不做
 
 `supportsGestureEvents` 恒 `false`、`supportedGestures` 答 `null`，手势三类只有类形状
 （`docs/zh-cn/touch.md` §7）。G5 关闭的是**平台输入**，不是手势识别。
+
+### 4. `scrollView` 不写宽度就是 200pt
+
+`ScrollViewWidget.measure` 对 auto 宽度的 scrollView 直接 `setPointSize(DEFAULT_W = 200)`，
+**不参与列的 stretch**。本 demo 的列表曾因此只有 200pt 宽、滚动条停在屏幕正中（实测
+x=202..212 = 视口 x 12 + 200 − 条厚 10）；现在 `SV` 显式写 `width: pct(1)`，滚动条回到右缘
+（实测 x=380..390）。kit 现有探针全部给 scrollView 写死尺寸，所以这条路径**没有回归钉**。
 
 ## 目录
 
@@ -105,6 +116,6 @@ AS3**（G54）。截图里能看到后果：appBar 标题贴在状态栏区域�
 | `app.xml` | AIR 描述符：402×874（iPhone 16 Pro 逻辑尺寸）、`systemChrome none`、`renderMode cpu` |
 | `src/Main.as` | 自检 tour + 模型；`Multitouch.inputMode = TOUCH_POINT`（**必须显式设**，AIR 默认 `gesture` 模式本后端不派发任何东西） |
 | `src/TouchView.as` | 手机骨架：`appBar` + `navStack` + `tabBar` + `scrollView` |
-| `run-ios.cjs` | 构建（含两个绕路）+ 安装 + attach console + 截图 + 判定 |
+| `run-ios.cjs` | 构建（零绕路）+ 安装 + attach console + 截图 + 判定 |
 | `ios-touch.png` / `ios-touch.console.txt` | **模拟器**运行的证据（截图 + console，配套） |
-| `ios-touch.device.console.txt` | **真机**运行的 console（真机无截图通道） |
+| `ios-touch.device.png` / `ios-touch.device.console.txt` | **真机**运行的证据（截图 + console，配套）。真机截图可能被**其它 app 的悬浮视频播放器**盖住上半屏（实测出现过），判定以 console 为准 |

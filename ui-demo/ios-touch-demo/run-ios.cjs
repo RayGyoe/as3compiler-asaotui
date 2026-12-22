@@ -58,7 +58,8 @@
 // construction, and the kit's PointerRouter / TouchScrollable on top of it.
 //
 // It does NOT mean a human finger was involved: neither simctl nor devicectl can
-// inject touches at the OS level (that needs XCUITest). See README.md.
+// inject touches at the OS level (that needs XCUITest). See README.md, and
+// `--xcuitest` below for the real-finger pass.
 
 'use strict';
 const fs = require('fs');
@@ -150,6 +151,7 @@ if (buildOnly) {
 // ---- 2. install -----------------------------------------------------------
 let launchCmd;
 let launchArgs;
+let deviceUdid = null;
 if (wantDevice) {
   const list = spawnSync('xcrun', ['devicectl', 'list', 'devices', '--json-output', '-'], { encoding: 'utf8' });
   if (list.status !== 0) {
@@ -174,6 +176,7 @@ if (wantDevice) {
     process.exit(1);
   }
   console.log('[ios] device ' + name + ' (' + udid + ')');
+  deviceUdid = udid;
   const inst = spawnSync('xcrun', ['devicectl', 'device', 'install', 'app', '--device', udid, appPath],
     { encoding: 'utf8' });
   if (inst.status !== 0) {
@@ -224,18 +227,22 @@ function finish() {
   // it). A short settle first, so the app is on its final frame and the pty has
   // flushed.
   setTimeout(() => {
-    if (!wantDevice) {
-      const shot = path.join(appDir, 'ios-touch.png');
-      const r = spawnSync('xcrun', ['simctl', 'io', 'booted', 'screenshot', shot], { encoding: 'utf8' });
-      if (r.status === 0) console.log('[ios] screenshot ' + shot);
-      else console.error('[ios] screenshot failed: ' + (r.stderr || '').trim());
-    } else {
-      console.log('[ios] devicectl has no screenshot channel -- the screen was checked by eye');
-    }
+    // Each host writes its OWN pair, so a device run never overwrites the
+    // simulator's evidence (and vice versa): ios-touch.png + ios-touch.console.txt
+    // are the simulator's, ios-touch.device.png + ios-touch.device.console.txt the
+    // device's.
+    const shot = path.join(appDir, wantDevice ? 'ios-touch.device.png' : 'ios-touch.png');
+    const shotArgs = wantDevice
+      ? ['devicectl', 'device', 'capture', 'screenshot', '--device', deviceUdid, '--destination', shot]
+      : ['simctl', 'io', 'booted', 'screenshot', shot];
+    const r = spawnSync('xcrun', shotArgs, { encoding: 'utf8' });
+    if (r.status === 0) console.log('[ios] screenshot ' + shot);
+    else console.error('[ios] screenshot failed: ' + (r.stderr || r.stdout || '').trim());
     if (!keepRunning) {
       try { child.kill('SIGTERM'); } catch (e) { /* already gone */ }
     }
-    fs.writeFileSync(path.join(appDir, 'ios-touch.console.txt'), out);
+    const consoleFile = path.join(appDir, wantDevice ? 'ios-touch.device.console.txt' : 'ios-touch.console.txt');
+    fs.writeFileSync(consoleFile, out);
     if (!verdict) {
       console.error('[ios] NO VERDICT within ' + timeoutSec + 's (see ios-touch.console.txt)');
       process.exit(3);
